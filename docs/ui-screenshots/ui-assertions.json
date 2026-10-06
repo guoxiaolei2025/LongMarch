@@ -1,0 +1,366 @@
+{
+  "total": 67,
+  "passed": 64,
+  "failed": 3,
+  "failedChecks": [
+    {
+      "name": "[异常] 答题研学",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.exam-shell .close-btn').first()\u001b[22m\n"
+    },
+    {
+      "name": "后台页签「学习统计」存在",
+      "ok": false,
+      "detail": "未找到"
+    },
+    {
+      "name": "[异常] 移动端设置面板",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.top-actions button:has-text(\"设置\")').first()\u001b[22m\n\u001b[2m    - locato"
+    }
+  ],
+  "consoleErrors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "[mobile] Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ],
+  "consoleNaNGeometry": 0,
+  "pageErrors": [],
+  "httpErrors": [],
+  "checks": [
+    {
+      "name": "起点标签靠左",
+      "ok": true,
+      "detail": "{\"cls\":\"corner-label start-label tap-target\",\"text\":\"起点：瑞金\",\"x\":20,\"right\":131}"
+    },
+    {
+      "name": "终点标签靠右",
+      "ok": true,
+      "detail": "{\"cls\":\"corner-label end-label tap-target\",\"text\":\"终点：吴起镇\",\"x\":1296,\"right\":1420}"
+    },
+    {
+      "name": "起点/终点标签不重叠",
+      "ok": true,
+      "detail": "131 <= 1296"
+    },
+    {
+      "name": "页脚在视口内",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "页脚文案来自站点配置",
+      "ok": true,
+      "detail": "史料来源：中央党史和文献研究院、中国军网（解放军报）等权威公"
+    },
+    {
+      "name": "地图 canvas 渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "起点详情面板在视口内",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "人物面板在视口内",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "人物筛选下拉 ≥2（职务/部队）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "人物列表 10 人",
+      "ok": true,
+      "detail": "10 条"
+    },
+    {
+      "name": "人物详情含 生平简介",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "人物详情含 长征期间主要事迹",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "人物详情含 历史评价",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "人物语音朗读按钮存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "人物含性别音色切换",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "人物肖像兜底显示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "关联战役 chip 渲染 7 个",
+      "ok": true,
+      "detail": "7 个"
+    },
+    {
+      "name": "点击关联战役后人物面板关闭、战斗详情打开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "战斗详情标题为娄山关",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "战斗详情含长文本三区块",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "战斗详情含路线示意图（自动绘制声明）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "战斗详情含毛泽东诗词区块",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "诗词含朗读按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "含连续播放按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无历史配图时给出兜底提示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "影片片段区块存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "影片弹窗声明双语字幕 track",
+      "ok": true,
+      "detail": "2 个 track"
+    },
+    {
+      "name": "字幕 VTT 可被前端取到且格式合法",
+      "ok": true,
+      "detail": "200:WEBVTT"
+    },
+    {
+      "name": "字幕切换按钮存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "答题面板在视口内",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "答题首页含「自由练习」入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "答题首页含「闯关」入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "答题首页含「错题本」入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "答题首页含「学习统计」入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "闯关时间线渲染",
+      "ok": true,
+      "detail": "闯关研学 按长征时间线逐关挑战，通关可领取研学证书 返回 1 湘江战役题目数：2 已解锁 🔒 强渡乌江题目数：2 未解"
+    },
+    {
+      "name": "存在未解锁关卡（锁标记）",
+      "ok": true,
+      "detail": "锁 6 个"
+    },
+    {
+      "name": "练习答题页渲染选项",
+      "ok": true,
+      "detail": "2 个"
+    },
+    {
+      "name": "选项高度 ≥44px",
+      "ok": true,
+      "detail": "52px"
+    },
+    {
+      "name": "提交后展示对错与解析",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[异常] 答题研学",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.exam-shell .close-btn').first()\u001b[22m\n"
+    },
+    {
+      "name": "LLM 返回回答",
+      "ok": true,
+      "detail": "633 字"
+    },
+    {
+      "name": "回答带引用页面",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "登录面板含 ≥2 输入框",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "登录成功显示用户态",
+      "ok": true,
+      "detail": "系统管理员\n管理员"
+    },
+    {
+      "name": "用户菜单含管理后台入口",
+      "ok": true,
+      "detail": "🛠 管理后台 | ⎋ 退出登录"
+    },
+    {
+      "name": "后台控制台全屏铺满",
+      "ok": true,
+      "detail": "{\"x\":0,\"y\":0,\"width\":1440,\"height\":900}"
+    },
+    {
+      "name": "仪表盘渲染概览",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "后台页签「战斗节点」正常加载",
+      "ok": true,
+      "detail": "827 字"
+    },
+    {
+      "name": "后台页签「题库」正常加载",
+      "ok": true,
+      "detail": "1468 字"
+    },
+    {
+      "name": "后台页签「素材」正常加载",
+      "ok": true,
+      "detail": "1270 字"
+    },
+    {
+      "name": "后台页签「知识库」正常加载",
+      "ok": true,
+      "detail": "318 字"
+    },
+    {
+      "name": "后台页签「学习统计」存在",
+      "ok": false,
+      "detail": "未找到"
+    },
+    {
+      "name": "后台页签「系统设置」正常加载",
+      "ok": true,
+      "detail": "746 字"
+    },
+    {
+      "name": "后台主要页签均可用",
+      "ok": true,
+      "detail": "5/6"
+    },
+    {
+      "name": "桌面端无横向滚动条",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无横向滚动条（首屏）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "汉堡按钮可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "导航默认收起",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图 canvas 铺满宽度",
+      "ok": true,
+      "detail": "{\"x\":0,\"y\":57,\"width\":390,\"height\":759}"
+    },
+    {
+      "name": "菜单展开可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "菜单按钮 ≥44px 高",
+      "ok": true,
+      "detail": "44px"
+    },
+    {
+      "name": "人物面板在视口内",
+      "ok": true,
+      "detail": "{\"x\":8,\"y\":60,\"width\":374,\"height\":776}"
+    },
+    {
+      "name": "人物详情可读（含生平简介）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "答题面板在视口内",
+      "ok": true,
+      "detail": "{\"x\":0,\"y\":0,\"width\":390,\"height\":844}"
+    },
+    {
+      "name": "移动端选项 ≥44px",
+      "ok": true,
+      "detail": "52px"
+    },
+    {
+      "name": "答题页无横向滚动条",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[异常] 移动端设置面板",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.top-actions button:has-text(\"设置\")').first()\u001b[22m\n\u001b[2m    - locato"
+    }
+  ]
+}

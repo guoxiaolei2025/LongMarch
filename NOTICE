@@ -1,0 +1,72 @@
+Long March Digital Exhibition（红军长征足迹数字展系统）
+Copyright (c) 2026 guoxiaolei2025
+
+本项目源代码采用 MIT 许可证，完整条款见 LICENSE 文件。
+本文件用于声明项目所包含的第三方组件与非代码素材的授权信息。
+
+===========================================================================
+一、第三方开源组件
+===========================================================================
+
+本项目通过包管理器引入第三方依赖，未对其源码做任何修改，亦未再分发其副本。
+各组件的权利归其各自作者所有，按其原始许可证授权。
+
+1. 弱著佐权（Copyleft）组件 —— 需要特别注意
+---------------------------------------------------------------------------
+edge-tts（版本 7.2.8，Microsoft Edge 在线语音合成的非官方接口封装）
+  · 许可证：GNU Lesser General Public License v3.0（LGPL-3.0）
+  · 项目主页：https://github.com/rany2/edge-tts
+  · 许可证全文：https://www.gnu.org/licenses/lgpl-3.0.html
+  · 使用情况：本项目以 pip 依赖方式调用（backend/app/services/tts.py），
+    用于中英双语语音讲解的音频合成，**未修改、未静态链接、未再分发其源码**。
+  · 合规说明：LGPL-3.0 仅要求对 edge-tts 库本身的修改须以相同许可开源，
+    不传染本项目主程序；本项目的其余代码仍按 MIT 授权。
+    若使用者修改了 edge-tts，需按 LGPL-3.0 公开该修改部分，
+    并保证使用者可替换其所用的 edge-tts 版本。
+
+certifi（Mozilla CA 证书包）
+  · 许可证：Mozilla Public License 2.0（MPL-2.0）
+  · 使用情况：未修改；MPL-2.0 为文件级弱著佐权，不影响本项目许可。
+
+2. 后端依赖（Python）
+---------------------------------------------------------------------------
+MIT：fastapi、sqlalchemy、pymysql、pydantic、pydantic-settings、pydantic-core、
+     apscheduler、beautifulsoup4、soupsieve、anyio、sniffio（MIT OR Apache-2.0）、
+     httptools、jiter、typing-inspection、tzlocal、truststore、pyyaml、
+     openpyxl、et-xmlfile、tabulate、urllib3、pip、attrs、annotated-types、
+     annotated-doc、MIT-0（cffi）、drissionrecord
+BSD-3-Clause：uvicorn、starlette、httpx、httpcore、click、python-dotenv、
+     lxml、cssselect、psutil、idna、tldextract、pycparser
+Apache-2.0：aiohttp、multidict、frozenlist、propcache、aiosignal、requests、
+     requests-file、cryptography（Apache-2.0 OR BSD-3-Clause）、openai、
+     opentelemetry-api、tzdata
+PSF-2.0：typing-extensions、aiohappyeyeballs
+BSD：DrissionPage
+
+3. 前端依赖（Node.js）
+---------------------------------------------------------------------------
+MIT：react、react-dom、three、@react-three/fiber、@react-three/drei、
+     vite、@vitejs/plugin-react、@types/react、@types/react-dom、@types/three
+Apache-2.0：typescript
+
+===========================================================================
+二、非代码素材
+===========================================================================
+
+文档、截图、地图数据、音频、视频等素材**不适用 MIT 许可证**，
+其来源、授权状态与使用限制见 `docs/素材版权说明.md`。
+其中以下素材因**授权状态尚未确认，已从仓库中排除、不随本仓库分发**，
+由部署方自行放置并确保合规；缺失时相关功能自动降级，不影响系统运行：
+
+  · frontend/public/bgm.mp3              背景音乐（来源未确认；无文件则无背景音乐）
+  · frontend/public/videos/*.mp4         影视片段（占位片段；无文件则播放器为空）
+  · backend/knowledge-base/raw/**        采集自公开站点的原始史料文本
+                                         （无文件时知识问答默认只引用 wiki/）
+
+===========================================================================
+三、免责声明
+===========================================================================
+
+本项目按 LICENSE 中的 "AS IS" 条款提供，不含任何明示或默示担保。
+本文件中的第三方组件列表依据当前依赖版本整理，可能随依赖升级而变化，
+以各组件官方声明为准。

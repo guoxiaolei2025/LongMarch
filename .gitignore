@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 环境与密钥
+backend/.env
+
+# 不随仓库分发的素材（授权未确认，由部署方自行放置）
+# 详见 docs/素材版权说明.md
+frontend/public/bgm.mp3
+frontend/public/videos/*.mp4
+!frontend/public/videos/README.md
+backend/knowledge-base/raw/*
+!backend/knowledge-base/raw/README.md
+
+# 运行时产物
+.tmp/
+.tmpbuild/
+backend/logs/
+backend/static/uploads/*
+!backend/static/uploads/.gitkeep
+backend/static/audio/*.mp3
+backend/knowledge-base/.pending/
+backend/knowledge-base/.rejected/
+backend/knowledge-base/.approved/
+backend/knowledge-base/.archive/
+backend/knowledge-base/lint_report.md
+backend/knowledge-base/audit_report.md
+backend/_kb_backup/
+backend/_verify_*.json
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# 浏览器自动化缓存（DrissionPage 调试残留）
+backend/DrissionPage/
+
+# 通用临时/日志
+*.log
+*.tsbuildinfo
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store

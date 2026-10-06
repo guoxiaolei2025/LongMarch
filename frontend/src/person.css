@@ -1,0 +1,828 @@
+/* ==========================================================================
+   person.css —— 人物专题（U04/U05）与战斗详情增强（U03）专用样式
+   作用域：全部规则限定在 .lm-detail / .lm-person 之下，不影响其它组件。
+   注意：App.css 在模块图中后于本文件注入，因此对外层容器
+   (.detail-panel / .person-sidebar / .person-layout) 的覆盖统一使用
+   “双类选择器”提升优先级，避免被 App.css 反向覆盖。
+   配色：面板 #0d1f3c / 边框 #1d3a5f / 高亮 #2e5a8c / 主色 #c0392b
+        强调 #ffd166 / 正文 #d6e2f0 / 次要 #9fb6d3
+   ========================================================================== */
+
+.lm-detail,
+.lm-person {
+  color: #d6e2f0;
+  box-sizing: border-box;
+}
+
+.lm-detail *,
+.lm-person * {
+  box-sizing: border-box;
+}
+
+.lm-detail img,
+.lm-person img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ---------------- 通用按钮 / 状态 ---------------- */
+.lm-detail .lm-btn,
+.lm-person .lm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #c0392b, #e67e22);
+  color: #fff;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: filter 0.15s ease, background 0.15s ease;
+}
+
+.lm-detail .lm-btn:hover,
+.lm-person .lm-btn:hover {
+  filter: brightness(1.12);
+}
+
+.lm-detail .lm-btn.is-playing,
+.lm-person .lm-btn.is-playing {
+  background: linear-gradient(135deg, #2c3e50, #34495e);
+  border-color: #2e5a8c;
+}
+
+.lm-detail .lm-btn.ghost,
+.lm-person .lm-btn.ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid #2e5a8c;
+  color: #d6e2f0;
+}
+
+.lm-detail .lm-btn.small,
+.lm-person .lm-btn.small {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.lm-detail .lm-btn:disabled,
+.lm-person .lm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.lm-detail .lm-tap,
+.lm-person .lm-tap {
+  min-height: 36px;
+  min-width: 36px;
+}
+
+.lm-detail .lm-link-btn,
+.lm-person .lm-link-btn {
+  background: none;
+  border: none;
+  color: #ffd166;
+  font-size: 12px;
+  padding: 6px 2px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.lm-detail .lm-state,
+.lm-person .lm-state {
+  color: #9fb6d3;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 8px 0;
+}
+
+.lm-detail .lm-error,
+.lm-person .lm-error {
+  color: #ff8f7a;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 8px 0;
+}
+
+.lm-detail .lm-notice,
+.lm-person .lm-notice {
+  color: #ffd166;
+  background: rgba(255, 209, 102, 0.08);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 8px 10px;
+  margin: 6px 0 10px;
+}
+
+.lm-detail .lm-empty,
+.lm-person .lm-empty {
+  color: #6f88a8;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed #1d3a5f;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  padding: 12px;
+  text-align: center;
+}
+
+/* ---------------- 战斗详情面板骨架 ---------------- */
+.detail-panel.lm-detail {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px;
+  overscroll-behavior: contain;
+}
+
+.lm-detail .lm-head {
+  position: sticky;
+  top: -16px;
+  z-index: 5;
+  margin: -2px 0 8px;
+  padding: 6px 0 8px;
+  background: #0d1f3c;
+  border-bottom: 1px solid rgba(29, 58, 95, 0.7);
+  gap: 10px;
+}
+
+.lm-detail .lm-title {
+  font-size: 17px;
+  line-height: 1.35;
+  color: #ffd166;
+  margin: 0;
+  word-break: break-word;
+}
+
+.lm-detail .lm-close,
+.lm-person .lm-close {
+  min-height: 36px;
+  min-width: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.lm-detail .lm-brief {
+  color: #9fb6d3;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 10px;
+}
+
+.lm-detail .lm-period {
+  color: #7fa3cc;
+  font-size: 12px;
+  margin: 0 0 10px;
+}
+
+.lm-detail .lm-section {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(29, 58, 95, 0.55);
+}
+
+.lm-detail .lm-section:last-child {
+  border-bottom: none;
+}
+
+.lm-detail .lm-h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #ffd166;
+  margin: 0 0 8px;
+}
+
+.lm-detail .lm-body {
+  min-width: 0;
+}
+
+.lm-detail .lm-p {
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: #d6e2f0;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.lm-detail .lm-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lm-detail .lm-forces {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.lm-detail .lm-force-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #1d3a5f;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.lm-detail .lm-force-item strong {
+  color: #ffd166;
+  margin-right: 6px;
+}
+
+/* ---------------- 播放控制 ---------------- */
+.lm-detail .lm-play-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.lm-detail .lm-playing-tip {
+  color: #9fb6d3;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+
+/* ---------------- 历史配图 / 示意图 ---------------- */
+.lm-detail .lm-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.lm-detail .lm-image-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #1d3a5f;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.lm-detail .lm-image-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: #08152a;
+  cursor: zoom-in;
+  min-height: 44px;
+}
+
+.lm-detail .lm-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  object-fit: cover;
+}
+
+.lm-detail .lm-image-meta {
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #9fb6d3;
+}
+
+.lm-detail .lm-image-name {
+  color: #d6e2f0;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.lm-detail .lm-copyright {
+  display: block;
+  margin-top: 6px;
+  color: #7fa3cc;
+  font-size: 11px;
+  font-style: italic;
+  word-break: break-word;
+}
+
+.lm-detail .lm-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  background: rgba(0, 0, 0, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.lm-detail .lm-lightbox-body {
+  width: 100%;
+  max-width: 960px;
+  max-height: 92vh;
+  overflow: auto;
+  background: #0d1f3c;
+  border: 1px solid #1d3a5f;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.lm-detail .lm-lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.lm-detail .lm-lightbox-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  background: #000;
+  border-radius: 8px;
+}
+
+.lm-detail .lm-lightbox-cap {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #9fb6d3;
+  line-height: 1.7;
+}
+
+/* 路线示意图 */
+.lm-detail .lm-schematic {
+  margin: 12px 0 0;
+  padding: 10px;
+  background: rgba(8, 21, 42, 0.85);
+  border: 1px solid #1d3a5f;
+  border-radius: 8px;
+}
+
+.lm-detail .lm-schematic-title {
+  font-size: 12.5px;
+  color: #ffd166;
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+
+.lm-detail .lm-schematic-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #08152a;
+  border-radius: 6px;
+}
+
+.lm-detail .lm-schematic-note {
+  font-size: 11.5px;
+  color: #7fa3cc;
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+
+/* ---------------- 诗词 ---------------- */
+.lm-detail .lm-poem {
+  margin-bottom: 14px;
+  padding: 10px;
+  background: rgba(255, 209, 102, 0.05);
+  border: 1px solid rgba(255, 209, 102, 0.18);
+  border-radius: 8px;
+}
+
+.lm-detail .lm-poem-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.lm-detail .lm-poem-head strong {
+  color: #ffd166;
+  font-size: 14px;
+  word-break: break-word;
+}
+
+.lm-detail .lm-poem-content {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 14px;
+  line-height: 1.95;
+  color: #f0e6d3;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 6px 0;
+}
+
+.lm-detail .lm-poem-note {
+  font-size: 12px;
+  color: #9fb6d3;
+  line-height: 1.7;
+  margin: 6px 0 0;
+}
+
+/* ---------------- 影视片段 ---------------- */
+.lm-detail .lm-movie {
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #1d3a5f;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.lm-detail .lm-movie-title {
+  display: block;
+  color: #d6e2f0;
+  font-size: 13px;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.lm-detail .lm-movie-desc {
+  font-size: 12px;
+  color: #9fb6d3;
+  line-height: 1.7;
+  margin: 4px 0 8px;
+}
+
+.movie-modal.lm-movie-modal {
+  padding: 12px;
+}
+
+.lm-detail .lm-movie-body {
+  width: 100%;
+  max-width: 900px;
+  max-height: 94vh;
+  overflow: auto;
+  padding: 12px;
+}
+
+.lm-detail .lm-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  background: #000;
+  border-radius: 8px;
+}
+
+.lm-detail .lm-sub-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.lm-detail .lm-sub-label {
+  font-size: 12.5px;
+  color: #9fb6d3;
+}
+
+.lm-detail .lm-sub-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid #2e5a8c;
+  color: #d6e2f0;
+  border-radius: 8px;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.lm-detail .lm-sub-btn.is-active {
+  background: rgba(192, 57, 43, 0.35);
+  border-color: #c0392b;
+  color: #fff;
+}
+
+/* ---------------- 关联人物 ---------------- */
+.lm-detail .lm-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lm-detail .lm-related-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: rgba(46, 90, 140, 0.25);
+  border: 1px solid #2e5a8c;
+  color: #d6e2f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.lm-detail .lm-related-chip:hover {
+  background: rgba(46, 90, 140, 0.45);
+}
+
+.lm-detail .lm-related-chip small {
+  color: #9fb6d3;
+  font-size: 11px;
+}
+
+/* ==========================================================================
+   人物专题（U04 列表 / U05 详情）
+   ========================================================================== */
+.person-sidebar.lm-person {
+  overflow: hidden;
+  padding: 14px;
+}
+
+.lm-person .lm-head {
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.lm-person .lm-title {
+  font-size: 17px;
+  color: #ffd166;
+  margin: 0;
+  word-break: break-word;
+}
+
+.lm-person .lm-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 人物筛选/搜索相关样式（.lm-filter-toggle / .lm-filters / .lm-field / .lm-input / .lm-select / .lm-reset）
+   已随功能一并移除：人物仅 10 位，按产品要求不做筛选，避免冗余干扰。 */
+
+.lm-person .lm-count {
+  color: #7fa3cc;
+  font-size: 11.5px;
+  margin: 0 0 8px;
+  flex-shrink: 0;
+}
+
+.lm-person .person-layout {
+  min-height: 0;
+}
+
+.lm-person .lm-list-pane {
+  width: 168px;
+  flex: 0 0 168px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lm-person .lm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lm-person .lm-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #1d3a5f;
+  border-radius: 8px;
+  color: #d6e2f0;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lm-person .lm-card:hover {
+  background: #1d3a5f;
+}
+
+.lm-person .lm-card.is-active {
+  background: rgba(46, 90, 140, 0.55);
+  border-color: #ffd166;
+}
+
+.lm-person .lm-card-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffd166;
+  word-break: break-word;
+}
+
+.lm-person .lm-card-meta {
+  font-size: 11.5px;
+  color: #9fb6d3;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.lm-person .lm-detail-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lm-person .lm-portrait {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid #1d3a5f;
+  margin-bottom: 10px;
+}
+
+.lm-person .lm-portrait-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(46, 90, 140, 0.3);
+  border: 1px solid #2e5a8c;
+  color: #ffd166;
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.lm-person .lm-portrait-fallback small {
+  font-size: 10px;
+  color: #9fb6d3;
+}
+
+.lm-person .lm-person-name {
+  font-size: 17px;
+  color: #ffd166;
+  margin: 0 0 6px;
+  word-break: break-word;
+}
+
+.lm-person .lm-person-meta {
+  color: #7fa3cc;
+  font-size: 12.5px;
+  line-height: 1.7;
+  margin: 0 0 8px;
+  word-break: break-word;
+}
+
+.lm-person .lm-voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.lm-person .lm-sect {
+  margin-bottom: 14px;
+}
+
+.lm-person .lm-h4 {
+  font-size: 13.5px;
+  color: #ffd166;
+  margin: 0 0 6px;
+}
+
+.lm-person .lm-p {
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: #d6e2f0;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.lm-person .lm-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lm-person .lm-battles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lm-person .lm-battle-chip {
+  background: rgba(192, 57, 43, 0.25);
+  border: 1px solid #c0392b;
+  color: #ffe3d6;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.lm-person .lm-battle-chip:hover {
+  background: rgba(192, 57, 43, 0.45);
+}
+
+/* ---------------- 移动端 ---------------- */
+@media (max-width: 768px) {
+  .detail-panel.lm-detail {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    max-height: 60vh;
+    padding: 12px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .lm-detail .lm-head {
+    top: -12px;
+  }
+
+  .lm-detail .lm-tap,
+  .lm-detail .lm-btn,
+  .lm-detail .lm-close,
+  .lm-detail .lm-sub-btn,
+  .lm-detail .lm-related-chip,
+  .lm-person .lm-tap,
+  .lm-person .lm-btn,
+  .lm-person .lm-close,
+  .lm-person .lm-card,
+  .lm-person .lm-battle-chip {
+    min-height: 44px;
+  }
+
+  .lm-detail .lm-images {
+    grid-template-columns: 1fr;
+  }
+
+  .lm-detail .lm-forces {
+    grid-template-columns: 1fr;
+  }
+
+  .person-sidebar.lm-person {
+    left: 8px;
+    right: 8px;
+    top: 60px;
+    bottom: 8px;
+    width: auto;
+    max-width: none;
+    padding: 12px;
+  }
+
+  .person-sidebar.lm-person .person-layout {
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    gap: 10px;
+  }
+
+  .lm-person .lm-list-pane {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  .lm-person .lm-list {
+    max-height: 38vh;
+    width: 100%;
+  }
+
+  .lm-person .lm-detail-pane {
+    flex: 0 0 auto;
+    overflow: visible;
+    width: 100%;
+  }
+
+  .lm-person .lm-portrait {
+    max-width: 100%;
+  }
+}

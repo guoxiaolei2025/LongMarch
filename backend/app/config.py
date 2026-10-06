@@ -1,0 +1,45 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """应用配置，从环境变量 / .env 读取。"""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_name: str = "Long March Digital Exhibition"
+    app_version: str = "0.1.0"
+    debug: bool = False
+
+    database_url: str = (
+        "mysql+pymysql://root:password@localhost:3306/long_march?charset=utf8mb4"
+    )
+
+    cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
+
+    # 认证（JWT HS256）。生产部署务必通过环境变量覆盖 secret_key
+    secret_key: str = "long-march-dev-secret-change-me"
+    access_token_expire_minutes: int = 60 * 24 * 7
+
+    # 素材上传（base64 JSON 通道，避免引入 python-multipart 依赖）
+    upload_max_bytes: int = 8 * 1024 * 1024
+    storage_backend: str = "local"  # local | oss（OSS 需公网部署时接入）
+    oss_public_base: str = ""
+
+    # TTS 缓存保留文件数上限（超出按最近访问时间淘汰）
+    tts_cache_max_files: int = 100
+
+    # LLM 配置（llm-wiki 摄取/问答/出题/翻译）
+    llm_api_base: str = ""
+    llm_api_key: str = ""
+    llm_model: str = ""
+
+    # llm-wiki 知识库仓库根目录（部署时指向挂载卷）
+    wiki_root: str = "knowledge-base"
+
+    # 问答引用范围（知识治理红线的开关）：
+    #   wiki     —— 默认：只用经过人工审核的 wiki/ 权威层作答与引用，raw/ 仅作为摄取的原料；
+    #   wiki_raw —— 允许把 raw/ 原始史料也纳入检索；此时回答与引用会显式标注「原始素材·未经审核」。
+    kb_citation_scope: str = "wiki"
+
+
+settings = Settings()
