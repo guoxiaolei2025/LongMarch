@@ -59,6 +59,8 @@ export default function App() {
   const [error, setError] = useState('')
   const [flyTarget, setFlyTarget] = useState<[number, number, number] | null>(null)
   const [bgmOn, setBgmOn] = useState(false)
+  // 页脚（史料来源）可向下收起：收起后仅保留底部「▲ 史料来源」把手，点击展开
+  const [footerCollapsed, setFooterCollapsed] = useState(false)
   // 音频偏好（背景音乐音量 / 讲解音量 / 三种场景音色）从 localStorage 恢复，调整后自动保存
   const [initialPrefs] = useState(loadAudioPrefs)
   const [battleVoice, setBattleVoice] = useState<VoiceGender>(initialPrefs.battleVoice)
@@ -137,7 +139,7 @@ export default function App() {
     saveAudioPrefs({ ...DEFAULT_AUDIO_PREFS })
   }
 
-  // 页脚（史料来源）常驻显示；此前尝试过的"可向下收起"因体验改善有限已回退
+  // 页脚（史料来源）默认常驻显示，可点「▼ 收起」向下收起为把手（按产品要求恢复可收起）
 
   useEffect(() => {
     if (!bgmOn) {
@@ -383,38 +385,38 @@ export default function App() {
               flyTarget={flyTarget}
               lang={lang}
             />
-            {nodes
-              .filter((n) => n.node_type === 1)
-              .map((n) => (
-                <div
-                  key={`start-${n.id}`}
-                  className="corner-label start-label tap-target"
-                  onClick={() => handleSelect(n)}
-                >
-                  <span className="dot" style={{ background: '#2ecc71' }} />
-                  {lang === 'zh-CN' ? '起点' : 'Start'}：{n.name}
-                </div>
-              ))}
-            {nodes
-              .filter((n) => n.node_type === 3)
-              .map((n) => (
-                <div
-                  key={`end-${n.id}`}
-                  className="corner-label end-label tap-target"
-                  onClick={() => handleSelect(n)}
-                >
-                  <span className="dot" style={{ background: '#ffd700' }} />
-                  {lang === 'zh-CN' ? '终点' : 'End'}：{n.name}
-                </div>
-              ))}
+            {/* 起点/终点标签已并入地图标签层（MapScene 自绘，恒显示）；
+                此前因 drei <Html> 的初始渲染竞态导致地图上偶发看不见，才退化为左下/右下角标，现已废弃 */}
           </>
         )}
       </main>
 
-      {footer && (
+      {footer && !footerCollapsed && (
         <footer className="app-footer">
           <span className="footer-note">{footer}</span>
+          <button
+            type="button"
+            className="footer-toggle tap-target"
+            onClick={() => setFooterCollapsed(true)}
+            aria-expanded
+            title={t('收起页脚', 'Collapse footer')}
+          >
+            ▼ {t('收起', 'Collapse')}
+          </button>
         </footer>
+      )}
+
+      {/* 真正收起：页脚组件整体移出，仅保留右下角悬浮把手（点击展开） */}
+      {footer && footerCollapsed && (
+        <button
+          type="button"
+          className="footer-expand tap-target"
+          onClick={() => setFooterCollapsed(false)}
+          aria-expanded={false}
+          title={t('展开史料来源', 'Show sources')}
+        >
+          ▲ {t('史料来源', 'Sources')}
+        </button>
       )}
 
       {selected && (

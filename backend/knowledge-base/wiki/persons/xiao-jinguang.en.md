@@ -6,7 +6,7 @@ lang: en-US
 lang_alt: wiki/persons/xiao-jinguang.zh.md
 tags: [Xiao Jinguang, military figures, Long March, Zunyi Conference, Red Army]
 sources: [raw/persons/xxqg-junshijia36/21-萧劲光.md, 《永远的丰碑》第②部，学习出版社，2005年10月第1版]
-updated: 2026-10-06
+updated: 2026-10-07
 audit_status: approved
 ---
 
@@ -18,7 +18,9 @@ Xiao Jinguang (1903–1989), a native of Changsha, Hunan, was an outstanding mil
 
 ## Long March Deeds
 
-Xiao Jinguang took part in many campaigns and battles in the Central Soviet Area and in the fourth and fifth counter-encirclement campaigns. In November 1933 he was falsely accused by "Left" adventurist leaders of being "the representative of the Luo Ming line in the army" and was wrongly dealt with; in adversity he trusted the Party, never wavered in his convictions, and bore humiliation while working for the revolution. After the Zunyi Conference, the Central Committee corrected the erroneous treatment of him. After the Long March reached northern Shaanxi, he served as minister of the Military Department of the CPC Shaanxi-Gansu Provincial Committee and concurrently commander of the Red 29th Army, and in early 1937 became chief of staff of the Red Army Rear Command.
+Xiao Jinguang took part in many campaigns and battles in the Central Soviet Area and in the fourth and fifth counter-encirclement campaigns. In November 1933 he was falsely accused by "Left" adventurist leaders of being "the representative of the Luo Ming line in the army" and was wrongly dealt with; in early 1934 he was expelled from the Party and sentenced to five years' imprisonment, and after his release he served as a military instructor and head of the political section at the Red Army University. In adversity he trusted the Party, never wavered in his convictions, and bore humiliation while working for the revolution.
+
+When the Long March began in October 1934, Xiao Jinguang served as commander of the Senior Cadre Detachment of the Central Military Commission Cadre Regiment, setting out with the Central Red Army. After the Zunyi Conference in January 1935, the Central Committee corrected the erroneous treatment of him and rehabilitated him; from June of that year he served as chief of staff of the Red 3rd Army Corps, helping direct its continued march northward. After the Long March reached northern Shaanxi, he served as minister of the Military Department of the CPC Shaanxi-Gansu Provincial Committee and concurrently commander of the Red 29th Army, and in early 1937 became chief of staff of the Red Army Rear Command.
 
 ## Battles Participated In
 

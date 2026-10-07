@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { JSX } from 'react'
 import type { PersonDetail, PersonItem } from '../types'
 import { fetchPerson, fetchPersons } from '../api'
+import { pinyinInitials, pinyinOf } from '../personPinyin'
 import { voiceTypeFor, type VoiceGender } from '../prefs'
 
 /** 长文本折叠阈值（前 240 字 / 前 3 行） */
@@ -12,6 +13,16 @@ const T = {
     title: '长征人物专题',
     close: '关闭',
     total: '共 {n} 位人物',
+    showing: '筛选后 {n} 位',
+    searchPlaceholder: '搜索姓名 / 拼音 / 职务 / 籍贯（如 mao、mzd、湘江）',
+    filters: '按长征部队筛选',
+    noMatch: '没有匹配的人物，请换个关键词或筛选项',
+    groupAll: '全部',
+    groupCentral: '红一方面军',
+    groupFront2: '红二方面军',
+    groupFront4: '红四方面军',
+    groupArmy25: '红二十五军',
+    groupOther: '中央机关及其他',
     loading: '加载中…',
     loadFailList: '人物列表加载失败，请稍后重试',
     loadFailDetail: '人物详情加载失败，请稍后重试',
@@ -40,6 +51,16 @@ const T = {
     title: 'Key Figures of the Long March',
     close: 'Close',
     total: '{n} figures',
+    showing: '{n} matched',
+    searchPlaceholder: 'Search name / pinyin / duty / native place (e.g. mao, mzd)',
+    filters: 'Filter by Long March unit',
+    noMatch: 'No matching figures — try another keyword or filter',
+    groupAll: 'All',
+    groupCentral: 'First Front Army',
+    groupFront2: 'Second Front Army',
+    groupFront4: 'Fourth Front Army',
+    groupArmy25: '25th Army',
+    groupOther: 'Central organs & others',
     loading: 'Loading…',
     loadFailList: 'Failed to load the figure list, please retry later',
     loadFailDetail: 'Failed to load the biography, please retry later',
@@ -78,6 +99,41 @@ function useIsMobile(): boolean {
     return () => mq.removeEventListener('change', handler)
   }, [])
   return isMobile
+}
+
+/** 长征部队分组：由「职务 + 部队」文本推导（用于列表筛选；属展示层归类，不改库） */
+type PersonGroup = 'all' | 'central' | 'front2' | 'front4' | 'army25' | 'other'
+
+const GROUP_ORDER: PersonGroup[] = ['all', 'central', 'front2', 'front4', 'army25', 'other']
+
+const GROUP_LABEL = {
+  all: 'groupAll',
+  central: 'groupCentral',
+  front2: 'groupFront2',
+  front4: 'groupFront4',
+  army25: 'groupArmy25',
+  other: 'groupOther',
+} as const
+
+/** 判定顺序：先专属番号（红二十五军／红十五军团），再四方面军、二方面军，最后中央红军总部系 */
+const GROUP_RULES: [PersonGroup, RegExp][] = [
+  ['army25', /红二十五军|红十五军团/],
+  ['front4', /红四方面军|红三十军/],
+  ['front2', /红二方面军|红六军团|红二军团/],
+  ['central', /红一军团|红三军团|红五军团|红九军团|中央军委|军委纵队|军委第二野战纵队|干部团|红军总(?!前敌)/],
+]
+
+function groupOf(p: PersonItem): PersonGroup {
+  const text = `${p.duty ?? ''} ${p.troop ?? ''}`
+  for (const [key, re] of GROUP_RULES) if (re.test(text)) return key
+  return 'other'
+}
+
+/** 默认排序：按姓名拼音（拼音索引由知识库 slug 生成；缺省时回退中文排序器） */
+const NAME_COLLATOR = new Intl.Collator('zh-Hans-CN', { sensitivity: 'base' })
+
+function pinyinSortKey(p: PersonItem): string {
+  return pinyinOf(p.name) || p.name || ''
 }
 
 /** 长文本折叠段：PC 默认展开、移动端默认折叠（前 3 行 / 前 240 字） */
@@ -160,6 +216,27 @@ export default function PersonSidebar({
   const [listLoading, setListLoading] = useState(true)
   const [listError, setListError] = useState('')
   const [listTick, setListTick] = useState(0)
+
+  // 搜索 / 筛选（人物 60+ 后启用；全部在前端完成，输入即时响应）
+  const [query, setQuery] = useState('')
+  const [group, setGroup] = useState<PersonGroup>('all')
+  const filtering = query.trim() !== '' || group !== 'all'
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/\s+/g, '')
+    const matched = list.filter((p) => {
+      if (group !== 'all' && groupOf(p) !== group) return false
+      if (!q) return true
+      // 命中范围：中文名 / 英文名 / 拼音全拼 / 拼音首字母 / 职务 / 部队 / 籍贯
+      const hay = [p.name, pinyinOf(p.name), pinyinInitials(p.name), p.duty, p.troop, p.native_place]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .replace(/\s+/g, '')
+      return hay.includes(q)
+    })
+    // 默认按姓名拼音排序
+    return matched.sort((a, b) => NAME_COLLATOR.compare(pinyinSortKey(a), pinyinSortKey(b)))
+  }, [list, group, query])
 
   const [selectedId, setSelectedId] = useState<number | undefined>(initialPersonId)
   const [detail, setDetail] = useState<PersonDetail | null>(null)
@@ -329,8 +406,36 @@ export default function PersonSidebar({
       </div>
 
       <p className="lm-count">
-        {listLoading ? t.loading : t.total.replace('{n}', String(total))}
+        {listLoading
+          ? t.loading
+          : `${t.total.replace('{n}', String(total))}${
+              filtering ? ` · ${t.showing.replace('{n}', String(visible.length))}` : ''
+            }`}
       </p>
+
+      <div className="lm-tools">
+        <input
+          className="lm-search lm-tap"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t.searchPlaceholder}
+          aria-label={t.searchPlaceholder}
+        />
+        <div className="lm-chips" role="group" aria-label={t.filters}>
+          {GROUP_ORDER.map((g) => (
+            <button
+              key={g}
+              type="button"
+              className={`lm-chip lm-tap${group === g ? ' is-on' : ''}`}
+              onClick={() => setGroup(g)}
+              aria-pressed={group === g}
+            >
+              {t[GROUP_LABEL[g]]}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="person-layout">
         <div className="lm-list-pane">
@@ -345,9 +450,11 @@ export default function PersonSidebar({
             <p className="lm-state">{t.loading}</p>
           ) : list.length === 0 ? (
             <p className="lm-empty">{t.empty}</p>
+          ) : visible.length === 0 ? (
+            <p className="lm-empty">{t.noMatch}</p>
           ) : (
             <ul className="lm-list">
-              {list.map((person) => (
+              {visible.map((person) => (
                 <li key={person.id}>
                   <button
                     className={`lm-card lm-tap${selectedId === person.id ? ' is-active' : ''}`}

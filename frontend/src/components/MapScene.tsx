@@ -285,11 +285,14 @@ function FlightRoute({ nodes }: { nodes: MapNode[] }) {
   )
 }
 
-// 节点标签手动偏移 [x偏移, y偏移]（北=+y, 东=+x）
+// 节点标签手动偏移 [x偏移, y偏移]（北=+y, 东=+x；1 单位 = 1 经/纬度）
+// 用点：① 避开相邻标签；② 避开省名水印（水印在省质心，不参与点位标签的防重叠）
 const NODE_LABEL_OFFSET: Record<number, [number, number]> = {
   7: [-1.5, 1.5], // 飞夺泸定桥：西1.5、北1.5
   5: [1.5, 1.5],   // 娄山关：东1.5、北1.5
   1: [-1.0, 3.0],  // 瑞金：西1、北3
+  8: [0, -3.0],    // 激战腊子口：原自动落在点位北侧，压住「甘肃省」水印下缘（实测纵向重叠 2px）
+                   // → 改到点位正南约 1.6 度处（东移会让窄屏蹭到「陕西省」水印，故不加东向偏移）
 }
 
 // ---------- 节点标记 ----------
@@ -313,10 +316,6 @@ function NodeMarker({
   // （PRD 2.1.5 点位标记放大、适配手指点击、避免误触；3.5 倍下 390px 竖屏热区直径约 28px，
   //  仍小于相邻点位间距（最短约 3.8 世界单位），不会互相抢点击）
   const hitR = r * (isNarrow ? 3.5 : 1.4)
-  const baseOffsetY = node.node_sort % 2 === 0 ? r + 1.0 : -r - 1.0
-  const [offX, offY] = NODE_LABEL_OFFSET[node.id] ?? [0, 0]
-  // 手机端标签防重叠：仅显示所选节点 + node_sort 为偶数的节点标签
-  const showLabel = node.node_type === 2 && (!isNarrow || selected || node.node_sort % 2 === 0)
   return (
     <group position={[x, y, PLATE_TOP + 0.1]}>
       {/* 透明点击代理球：承载 onClick，把小屏上难点的小球热区放大 */}
@@ -332,20 +331,6 @@ function NodeMarker({
         <sphereGeometry args={[r, 24, 24]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} />
       </mesh>
-      {showLabel && (
-        // 不设 distanceFactor：保持标签为固定屏幕像素尺寸。
-        // 若设 distanceFactor，初始取景距离在竖屏手机上约 80 世界单位、点击飞行后约 8，
-        // 同一系数会让标签在 2px 与 100px 之间剧烈变化，故防重叠改用上面的标签数量收敛。
-        <Html
-          center
-          position={[offX, baseOffsetY + offY, 0.3]}
-          style={{ pointerEvents: 'none' }}
-          zIndexRange={[14, 8]}
-          occlude={false}
-        >
-          <div className={`node-label ${selected ? 'active' : ''}`}>{node.name}</div>
-        </Html>
-      )}
     </group>
   )
 }
@@ -405,6 +390,99 @@ function CameraController({
   return null
 }
 
+// ---------- 点位标签层（自绘屏幕空间标签） ----------
+// 为什么不用 drei <Html>：drei 为每个标签单独 ReactDOM.createRoot(el)，并在 layout effect 里异步 render；
+// 若该 effect 首次运行时 group ref 尚未就绪（或 root 随后被卸载），初始渲染会**永久丢失**，
+// 表现为个别点位标签（如湘江战役）在页面上始终不显示（已实测复现）。
+// 这里改为在普通 React 树里渲染标签 DOM，由 useFrame 逐帧把世界坐标投影到屏幕并写 transform，彻底规避该竞态。
+type MapLabelSpec = {
+  id: number
+  text: string
+  /** 标签种类：起点 / 终点 / 战斗（决定配色） */
+  kind: 'start' | 'end' | 'battle'
+  /** 世界坐标（已含手动偏移） */
+  world: [number, number, number]
+  /** 是否允许显示（窄屏标签收敛规则在 MapScene 里算好；起点/终点恒显示） */
+  visible: boolean
+  /** 防重叠优先级：0 起点/终点 > 1 选中点位 > 2 其他战斗点位 */
+  priority: number
+}
+
+function MapLabelProjector({
+  labels,
+  refs,
+}: {
+  labels: MapLabelSpec[]
+  refs: { current: Record<number, HTMLDivElement | null> }
+}) {
+  const { camera, size } = useThree()
+  const cache = useRef<Record<number, string>>({})
+  const boxes = useRef<Record<number, { w: number; h: number; key: string }>>({})
+  const vec = useRef(new THREE.Vector3())
+  useFrame(() => {
+    if (!size.width || !size.height) return
+    camera.updateMatrixWorld()
+
+    // 1) 投影到屏幕（NDC → CSS 像素），得到每个标签的中心点
+    const entries: { l: MapLabelSpec; cx: number; cy: number; show: boolean }[] = []
+    for (const l of labels) {
+      const el = refs.current[l.id]
+      if (!el) continue
+      const v = vec.current.set(l.world[0], l.world[1], l.world[2]).project(camera)
+      entries.push({
+        l,
+        cx: Math.round((v.x * 0.5 + 0.5) * size.width),
+        cy: Math.round((-v.y * 0.5 + 0.5) * size.height),
+        show: l.visible && v.z <= 1, // v.z > 1 为相机背后
+      })
+    }
+
+    // 2) 量标签尺寸（按文案缓存，避免逐帧读布局；用 visibility 隐藏以保留布局盒）
+    for (const e of entries) {
+      const el = refs.current[e.l.id]!
+      const c = boxes.current[e.l.id]
+      if (!c || c.key !== e.l.text) {
+        boxes.current[e.l.id] = { w: el.offsetWidth || 56, h: el.offsetHeight || 20, key: e.l.text }
+      }
+    }
+
+    // 3) 防重叠：优先级高的先占位，冲突时上下微调，仍冲突才隐藏
+    //    （起点/终点优先级最高，绝不会被战斗标签挤掉；窄屏压缩后也保证可读）
+    const placed: { x: number; y: number; w: number; h: number }[] = []
+    const result = new Map<number, { show: boolean; cx: number; cy: number }>()
+    const ordered = entries.filter((e) => e.show).sort((a, b) => a.l.priority - b.l.priority || a.l.id - b.l.id)
+    for (const e of ordered) {
+      const { w, h } = boxes.current[e.l.id]
+      let cy = e.cy
+      let ok = false
+      for (const dy of [0, h + 3, -(h + 3), 2 * (h + 3), -2 * (h + 3)]) {
+        const x = e.cx - w / 2
+        const y = e.cy - h / 2 + dy
+        if (!placed.some((p) => x < p.x + p.w && p.x < x + w && y < p.y + p.h && p.y < y + h)) {
+          cy = e.cy + dy
+          placed.push({ x, y, w, h })
+          ok = true
+          break
+        }
+      }
+      result.set(e.l.id, { show: ok, cx: e.cx, cy })
+    }
+
+    // 4) 落样式
+    for (const e of entries) {
+      const el = refs.current[e.l.id]!
+      const r = result.get(e.l.id)
+      const show = !!r && r.show
+      const sig = show ? `${r!.cx},${r!.cy}` : 'hide'
+      if (cache.current[e.l.id] === sig) continue
+      cache.current[e.l.id] = sig
+      el.style.visibility = show ? 'visible' : 'hidden'
+      if (show) el.style.transform = `translate3d(${r!.cx}px, ${r!.cy}px, 0) translate(-50%, -50%)`
+    }
+  })
+  return null
+}
+
 export default function MapScene({
   nodes,
   selectedId,
@@ -420,12 +498,44 @@ export default function MapScene({
 }) {
   // Canvas 级参数（dpr / antialias / 缩放范围）需在 Canvas 之外决定，用媒体查询同步屏幕宽度
   const isNarrow = useIsNarrow()
+  // 点位标签：世界坐标在此算好（含奇偶错位与手动偏移），DOM 由覆盖层渲染，投影交给 MapLabelProjector
+  const labelRefs = useRef<Record<number, HTMLDivElement | null>>({})
+  const mapLabels = useMemo<MapLabelSpec[]>(
+    () =>
+      nodes
+        .filter((n) => n.node_type === 1 || n.node_type === 2 || n.node_type === 3)
+        .map((n) => {
+          const [x, y] = project(Number(n.longitude), Number(n.latitude))
+          const selected = n.id === selectedId
+          const isBattle = n.node_type === 2
+          // 战斗点位小球半径 0.38（选中放大到 0.53）；起点/终点 0.55
+          const r = isBattle ? (selected ? 0.53 : 0.38) : 0.55
+          const baseOffsetY = n.node_sort % 2 === 0 ? r + 1.0 : -r - 1.0
+          const [offX, offY] = NODE_LABEL_OFFSET[n.id] ?? [0, 0]
+          const prefix =
+            n.node_type === 1 ? (lang === 'en-US' ? 'Start: ' : '起点：')
+            : n.node_type === 3 ? (lang === 'en-US' ? 'End: ' : '终点：')
+            : ''
+          return {
+            id: n.id,
+            text: `${prefix}${n.name ?? ''}`,
+            kind: n.node_type === 1 ? 'start' : n.node_type === 3 ? 'end' : 'battle',
+            world: [x + offX, y + baseOffsetY + offY, PLATE_TOP + 0.4] as [number, number, number],
+            // 窄屏标签收敛：战斗点位仅显示所选 + node_sort 偶数；起点/终点是路线锚点，恒显示
+            visible: !isBattle || !isNarrow || selected || n.node_sort % 2 === 0,
+            // 防重叠优先级：起点/终点 > 选中点位 > 其他点位
+            priority: isBattle ? (selected ? 1 : 2) : 0,
+          }
+        }),
+    [nodes, selectedId, isNarrow, lang],
+  )
   return (
-    <Canvas
-      camera={{ position: [0, 0, 30], fov: 45, near: 0.1, far: 800 }}
-      dpr={[1, isNarrow ? 1.5 : 2]}
-      gl={{ antialias: !isNarrow }}
-    >
+    <>
+      <Canvas
+        camera={{ position: [0, 0, 30], fov: 45, near: 0.1, far: 800 }}
+        dpr={[1, isNarrow ? 1.5 : 2]}
+        gl={{ antialias: !isNarrow }}
+      >
       <color attach="background" args={['#050d1a']} />
       <ambientLight intensity={0.7} />
       <directionalLight position={[10, 10, 20]} intensity={1.3} />
@@ -436,6 +546,7 @@ export default function MapScene({
       {nodes.map((n) => (
         <NodeMarker key={n.id} node={n} selected={n.id === selectedId} onSelect={onSelect} />
       ))}
+      <MapLabelProjector labels={mapLabels} refs={labelRefs} />
       <OrbitControls
         enablePan
         enableZoom
@@ -449,6 +560,22 @@ export default function MapScene({
         enableDamping
         dampingFactor={0.1}
       />
-    </Canvas>
+      </Canvas>
+      {/* 点位标签覆盖层：与画布同坐标系（都铺满 .map-wrap），z-index 8 低于起点/终点角标(190) */}
+      <div className="node-label-layer" aria-hidden="true">
+        {mapLabels.map((l) => (
+          <div
+            key={l.id}
+            ref={(el) => {
+              labelRefs.current[l.id] = el
+            }}
+            className={`node-label is-${l.kind}${l.id === selectedId ? ' active' : ''}`}
+            style={{ visibility: 'hidden' }}
+          >
+            {l.text}
+          </div>
+        ))}
+      </div>
+    </>
   )
 }

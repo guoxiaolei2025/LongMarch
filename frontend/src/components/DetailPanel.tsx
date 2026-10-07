@@ -9,6 +9,9 @@ import '../person.css'
 /** 长文本折叠阈值（前 240 字 / 前 3 行） */
 const FOLD_LIMIT = 240
 
+/** 关联人物默认展示上限：超出时收起，点击后展开全部 */
+const RELATED_LIMIT = 10
+
 type SubMode = 'zh' | 'en' | 'off'
 
 interface PlayItem {
@@ -61,6 +64,7 @@ const T = {
     related: '关联人物',
     more: '展开全文',
     less: '收起',
+    showAllRelated: '展开全部关联人物（共 {n} 位）',
     voiceFail: '语音合成失败，请稍后重试 / Voice synthesis failed, please try again later.',
     autoplayBlocked: '浏览器阻止了自动播放，请再次点击播放按钮 / Autoplay blocked, please tap play again.',
     emptyText: '暂无可朗读的文本 / No text available for narration.',
@@ -106,6 +110,7 @@ const T = {
     related: 'Related figures',
     more: 'Show more',
     less: 'Show less',
+    showAllRelated: 'Show all related figures ({n})',
     voiceFail: '语音合成失败，请稍后重试 / Voice synthesis failed, please try again later.',
     autoplayBlocked: '浏览器阻止了自动播放，请再次点击播放按钮 / Autoplay blocked, please tap play again.',
     emptyText: '暂无可朗读的文本 / No text available for narration.',
@@ -210,6 +215,8 @@ export default function DetailPanel({
   const [playLabel, setPlayLabel] = useState('')
   const [continuous, setContinuous] = useState(false)
   const [notice, setNotice] = useState('')
+  /** 关联人物是否展开全部（默认仅展示前 RELATED_LIMIT 位） */
+  const [showAllRelated, setShowAllRelated] = useState(false)
 
   const mountedRef = useRef(true)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -396,6 +403,7 @@ export default function DetailPanel({
     stopAudio()
     setNotice('')
     setDetail(null)
+    setShowAllRelated(false) // 切换战斗时关联人物回到收起态
     setImages([])
     setMovies([])
     setFailedImages({})
@@ -743,7 +751,7 @@ export default function DetailPanel({
             <section className="lm-section">
               <h3 className="lm-h3">👥 {t.related}</h3>
               <div className="lm-related">
-                {related.map((person) => (
+                {(showAllRelated ? related : related.slice(0, RELATED_LIMIT)).map((person) => (
                   <button
                     key={person.id}
                     className="lm-related-chip lm-tap"
@@ -756,6 +764,18 @@ export default function DetailPanel({
                   </button>
                 ))}
               </div>
+              {/* 超出上限时收起：默认只显示前 RELATED_LIMIT 位，点击展开全部 */}
+              {related.length > RELATED_LIMIT && (
+                <button
+                  className="lm-link-btn lm-tap"
+                  onClick={() => setShowAllRelated((v) => !v)}
+                  aria-expanded={showAllRelated}
+                >
+                  {showAllRelated
+                    ? `▲ ${t.less}`
+                    : `▼ ${t.showAllRelated.replace('{n}', String(related.length))}`}
+                </button>
+              )}
             </section>
           )}
         </div>

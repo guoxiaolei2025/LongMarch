@@ -568,8 +568,64 @@
   flex-shrink: 0;
 }
 
-/* 人物筛选/搜索相关样式（.lm-filter-toggle / .lm-filters / .lm-field / .lm-input / .lm-select / .lm-reset）
-   已随功能一并移除：人物仅 10 位，按产品要求不做筛选，避免冗余干扰。 */
+/* 人物筛选/搜索（2026-10-07 重新启用：人物已达 65 位，检索成为刚需）
+   搜索命中范围：中文名 / 英文名 / 拼音全拼 / 拼音首字母 / 职务 / 部队 / 籍贯；默认按姓名拼音排序 */
+.lm-person .lm-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 8px;
+  flex-shrink: 0;
+}
+
+.lm-person .lm-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: #e8f1ff;
+  background: rgba(10, 22, 40, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+
+.lm-person .lm-search::placeholder {
+  color: #6f8fb8;
+}
+
+.lm-person .lm-search:focus {
+  outline: none;
+  border-color: #4a90d9;
+}
+
+/* 分组按钮：单行横向滚动，避免占用列表竖向空间 */
+.lm-person .lm-chips {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lm-person .lm-chip {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: #a9c4e4;
+  background: rgba(10, 22, 40, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lm-person .lm-chip.is-on {
+  color: #fff;
+  background: rgba(74, 144, 217, 0.85);
+  border-color: #4a90d9;
+  font-weight: 600;
+}
 
 .lm-person .lm-count {
   color: #7fa3cc;

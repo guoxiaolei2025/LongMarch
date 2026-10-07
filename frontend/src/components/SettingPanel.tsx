@@ -1,4 +1,4 @@
-import { voiceTypeFor, type VoiceGender, type VoiceScene } from '../prefs'
+import { type VoiceGender, type VoiceScene } from '../prefs'
 
 /** 场景定义：与后端 voice_type 的映射由 prefs.voiceTypeFor 统一负责 */
 const SCENES: { key: VoiceScene; zh: string; en: string; descZh: string; descEn: string }[] = [
@@ -6,15 +6,15 @@ const SCENES: { key: VoiceScene; zh: string; en: string; descZh: string; descEn:
     key: 'battle',
     zh: '战斗讲解',
     en: 'Battle narration',
-    descZh: '战斗详情页「播放讲解」「连续播放」的音色',
+    descZh: '战斗详情「讲解」「连续播放」的音色',
     descEn: 'Voice for battle narration and continuous play',
   },
   {
     key: 'poem',
     zh: '诗词朗诵',
     en: 'Poem recital',
-    descZh: '毛泽东诗词朗读的音色（默认男声，更贴合豪迈诗风）',
-    descEn: 'Voice for reciting Mao Zedong poems (male by default)',
+    descZh: '毛泽东诗词朗诵的音色',
+    descEn: 'Voice for reciting Mao Zedong poems',
   },
   {
     key: 'person',
@@ -71,17 +71,14 @@ export default function SettingPanel({
       </div>
 
       <p className="setting-desc setting-hint">
-        {t(
-          '背景音乐、讲解音量与音色的本机偏好；调整后自动保存，刷新页面仍然生效',
-          'Local preferences for music, narration volume and voice; saved automatically and kept after reload',
-        )}
+        {t('音量与音色的本机偏好，改动自动保存', 'Volume and voice are saved on this device')}
       </p>
 
       <div className="setting-body">
         <div className="setting-item">
           <div>
             <strong>{t('背景音乐', 'Background Music')}</strong>
-            <p className="setting-desc">{t('地图背景纯音乐，循环播放', 'Loop ambient music on the map')}</p>
+            <p className="setting-desc">{t('纯音乐，循环播放；每次进入默认关闭', 'Loop ambient music; off by default each visit')}</p>
           </div>
           <label className="switch">
             <input type="checkbox" checked={bgmOn} onChange={onToggleBgm} />
@@ -96,7 +93,7 @@ export default function SettingPanel({
         </div>
 
         <div className="setting-slider">
-          <label>{t('讲解音量', 'Narration Volume')}: {Math.round(narrateVolume * 100)}%</label>
+          <label>{t('讲解音量（含诗词、人物朗读）', 'Narration volume (poems & figures)')}: {Math.round(narrateVolume * 100)}%</label>
           <input type="range" min="0" max="100" value={Math.round(narrateVolume * 100)}
             onChange={(e) => onNarrateVolume(Number(e.target.value) / 100)} />
         </div>
@@ -105,12 +102,7 @@ export default function SettingPanel({
         <div className="setting-voice-group">
           <div className="setting-voice-head">
             <strong>{t('音色（按场景设置）', 'Voice (per scene)')}</strong>
-            <p className="setting-desc">
-              {t(
-                '三个场景各自选择男声或女声；战斗、诗词与人物界面内不再单独设置，避免干扰',
-                'Each scene picks male or female; not configurable inside those panels',
-              )}
-            </p>
+            <p className="setting-desc">{t('三个场景可分别选择男声或女声', 'Male or female, set separately')}</p>
           </div>
 
           {SCENES.map((scene) => (
@@ -118,7 +110,6 @@ export default function SettingPanel({
               <div className="setting-voice-label">
                 <span className="setting-voice-name">{lang === 'zh-CN' ? scene.zh : scene.en}</span>
                 <small>{lang === 'zh-CN' ? scene.descZh : scene.descEn}</small>
-                <code className="setting-voice-code">{voiceTypeFor(scene.key, current[scene.key])}</code>
               </div>
               <div className="voice-seg" role="group" aria-label={lang === 'zh-CN' ? scene.zh : scene.en}>
                 {(['female', 'male'] as VoiceGender[]).map((gender) => (
@@ -141,8 +132,8 @@ export default function SettingPanel({
           <button className="setting-reset tap-target" onClick={onResetPrefs}>
             ↺{' '}
             {t(
-              '恢复默认设置（音量 15% / 讲解女声 / 诗词男声）',
-              'Restore defaults (volume 15% / female narration / male poems)',
+              '恢复默认（音乐 15% · 讲解 100% · 战斗/人物女声 · 诗词男声）',
+              'Restore defaults (music 15%, narration 100%, female battle/figure, male poems)',
             )}
           </button>
         )}

@@ -23,7 +23,7 @@ After the Zunyi Conference, the Red Army recrossed the Chishui eastward. Loushan
 - Ours: about 10,000 men of the 1st and 3rd Army Corps, strong in mountain warfare.
 
 ## Battle Process
-On February 24, 1935, the Red 3rd Army Corps attacked; the pass was taken on the 25th and counterattacks repelled on the 26th. Pursuing to Zunyi, the army retook the city on the 28th and routed Wu Qiwei's troops.
+On February 24, 1935, the Red 3rd Army Corps attacked; the pass was taken on the 25th and counterattacks repelled on the 26th. Pursuing to Zunyi, the army retook the city on the 28th and routed Wu Qiwei's troops. In the whole Zunyi campaign the Red Army annihilated and routed 2 divisions and 8 regiments of the Kuomintang army, killing and wounding more than 2,400 and capturing more than 3,000.
 
 ## Historical Significance
 The first major victory after the Zunyi Conference proved the correctness of the new military line and greatly raised army morale.

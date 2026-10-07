@@ -130,8 +130,8 @@ def load_raw_files() -> list[dict]:
     if not RAW_DIR.exists():
         return out
     for f in sorted(RAW_DIR.rglob("*.md")):
-        if "ingest" in f.parts:
-            continue  # 摄取暂存区（.pending 之外的 raw/ingest）单独统计
+        if "ingest" in f.parts or f.name == "README.md":
+            continue  # 摄取暂存区 与 目录说明文档，不作为"素材"统计
         text = f.read_text(encoding="utf-8", errors="ignore")
         first_heading = next((ln.strip("# ").strip() for ln in text.splitlines() if ln.startswith("#")), "")
         out.append(

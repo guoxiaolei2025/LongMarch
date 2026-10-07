@@ -82,10 +82,11 @@ export interface PersonItem {
   duty: string | null
   troop: string | null
   birth_date: string | null
+  /** 籍贯（列表接口已返回，供搜索按籍贯检索） */
+  native_place: string | null
 }
 
 export interface PersonDetail extends PersonItem {
-  native_place: string | null
   life_brief: string | null
   march_story: string | null
   history_evaluation: string | null

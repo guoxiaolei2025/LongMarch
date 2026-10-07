@@ -40,3 +40,4 @@
 - [2026-10-06 22:35] ingest: 学习强国军事家·方志敏（红十军团 / 北上抗日先遣队）；只生成 type: person 人物页，不要额外生成 sources/ 来源页 (709字) 手动录入
 - [2026-10-06 23:06] ingest: 增补既有页面 wiki/battles/wuqizhen-battle.zh.md（吴起镇会师与切尾巴战役）；只更新该页面，不要新建页面、不要生成 sources 页 (2775字) 手动录入
 - [2026-10-06 23:07] ingest: 增补既有页面 wiki/events/ruijin-departure.zh.md（瑞金出发/于都出发地）；只更新该页面，不要新建页面、不要生成 sources 页 (2305字) 手动录入
+- [2026-10-07 12:24] ingest: 党史人物摄取（任弼时/刘少奇/陈云，长征参与者）；只生成 type: person 人物页（每位一页），id/文件名用标准拼音：任弼时=ren-bishi、刘少奇=liu-shaoqi、陈云=chen-yun；不要生成 sources 页 (2067字) 手动录入

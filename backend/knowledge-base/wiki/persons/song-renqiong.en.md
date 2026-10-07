@@ -1,0 +1,33 @@
+---
+type: person
+id: song-renqiong
+title: Song Renqiong
+lang: en-US
+lang_alt: wiki/persons/song-renqiong.zh.md
+tags: [Song Renqiong, Long March, Cadre Regiment of the Central Military Commission, Red First Front Army, figures]
+sources: [sources/party-history.zh.md]
+updated: 2026-10-07
+audit_status: approved
+---
+
+# Song Renqiong
+
+## Biography
+Song Renqiong (1909–2005), originally named Song Yunqin and also known as Song Shaowu, was a native of Liuyang, Hunan, born on July 11, 1909 in Wushilong Village, Liuyang County. In 1922 he entered the Jinjiang Higher Primary School of his county, and after graduating he worked as a primary school teacher. In June 1926 he joined the Communist Youth League of China, and in December of the same year he became a member of the Communist Party of China; he served as chairman of a district peasant association, secretary of a League district branch, a member of a CPC district committee, and Party representative of a county workers' and peasants' volunteer corps company. In September 1927 he took part in the Autumn Harvest Uprising on the Hunan-Jiangxi border, and after going up to Jinggangshan with the army he served as a clerk in the 3rd Battalion of the 1st Regiment of the 1st Division of the First Army of the Chinese Workers' and Peasants' Revolutionary Army (later renamed the Chinese Workers' and Peasants' Red Army), and later as a company Party representative in the units of Yuan Wencai and Wang Zuo. After the main force of the Fourth Red Army moved out toward southern Jiangxi in January 1929, he remained at Jinggangshan with the 30th Regiment and took part in the third counter-"encirclement and suppression" campaign. From 1930 he successively served as regimental political commissar of the 35th Division of the Twelfth Red Army, regimental political commissar of the 44th Division of the Fifteenth Red Army, political commissar of the 38th Division and political commissar of the 13th Division of the Fifth Army Group, taking part in all the campaigns against "encirclement and suppression" in the Central Soviet Area; in the Guangchang defence battle of the fifth counter-"encirclement and suppression" campaign he led the 13th Division in holding its position for 17 days. In 1934 he entered the Red Army University to study. During the War of Resistance Against Japanese Aggression he served as deputy director of the Political Department of the 129th Division of the Eighth Route Army, political commissar of the Eastward Advance Column, and commander and concurrently political commissar of the Jinan Military Area; during the War of Liberation he served as political commissar of the Second Column of the Jin-Ji-Lu-Yu Field Army, secretary of the CPC Yu-Wan-Su Sub-bureau and concurrently political commissar of the military area, and third deputy political commissar of the East China Field Army. After the founding of the People's Republic of China he successively served as political commissar of the Fourth Army Corps, first secretary of the CPC Yunnan Provincial Committee, first deputy secretary of the Southwest Bureau of the CPC Central Committee, minister of the Third and the Second Ministry of Machine Building of the State Council, first secretary of the Northeast Bureau of the CPC Central Committee, minister of the Seventh Ministry of Machine Building, and head of the Organization Department of the CPC Central Committee. In 1955 he was conferred the military rank of General. He died in Beijing on January 8, 2005. He is the author of "Memoirs of Song Renqiong."
+
+## Long March Deeds
+When the Long March set out in October 1934, Song Renqiong was political commissar of the Cadre Regiment of the Central Military Commission, and together with its commander Chen Geng he led it in moving with the Central Column. In the battle of Tucheng (Qinggangpo) in January 1935, he and Chen Geng were ordered to throw the Cadre Regiment into the fighting; attacking fiercely, they fought their way to the vicinity of the headquarters of the Sichuan army unit of Guo Xunqi, checking the enemy's offensive and stabilizing the situation. When the Jinsha River was crossed in May of the same year, he and Chen Geng commanded part of the Cadre Regiment in a forced march day and night to seize the Jiaoping ferry crossing and then to take Tong'an prefecture, ensuring that the main force of the First Front Army crossed the Jinsha River smoothly; their unit received a commendation by general order from the Central Military Commission. Thereafter he led his unit in the forcing of the Dadu River and other fighting; from June 1935 he served as political commissar of the Special Branch Regiment of the Red Army School and political commissar of the accompanying school. After reaching northern Shaanxi he served as political commissar and then commander of the 28th Red Army, leading it in the Eastern Expedition and the Western Expedition.
+
+## Battles Participated In
+- [Crossing the Chishui River Four Times](../battles/chishui-crossing.en.md) — he led the Cadre Regiment of the Central Military Commission in the battle of Tucheng (Qinggangpo); after this battle the Central Red Army crossed the Chishui River for the first time
+- [Skillfully Crossing the Jinsha River](../battles/jinsha-crossing.en.md) — with Chen Geng he commanded the Cadre Regiment in seizing the Jiaoping ferry crossing and taking Tong'an prefecture
+- In the later stage of the Long March he took part in the forcing of the Dadu River and other fighting (this knowledge base has no separate battle page for "Forcing the Dadu River," so no link is provided)
+
+## Historical Evaluation
+Materials from People's Daily Online record that during the Long March Song Renqiong was political commissar of the Red Army Cadre Regiment and that, with Chen Geng, he commanded part of the Cadre Regiment in seizing the Jiaoping ferry crossing and taking Tong'an prefecture, ensuring that the main force of the First Front Army crossed the Jinsha River smoothly; their unit received a commendation by general order from the Central Military Commission. He long held leading posts in the political work of the army, and in 1955 he was conferred the military rank of General.
+
+## References
+- "A Concise History of the Communist Party of China" (People's Publishing House and Party History Publishing House)
+- "History of the Red Army's Long March" (Party History Publishing House)
+- People's Daily Online · News of the Communist Party of China, "Roster of Founding Generals of the Chinese People's Liberation Army," entry on Song Renqiong
+- People's Daily Online · News of the Communist Party of China, "Why Mao Zedong personally saw Zhu De off to the front" (Xinhua dispatch)
