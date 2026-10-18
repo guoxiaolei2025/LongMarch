@@ -204,7 +204,8 @@ export default function PersonSidebar({
   lang: 'zh-CN' | 'en-US'
   onClose: () => void
   initialPersonId?: number
-  onOpenBattle?: (nodeId: number) => void
+  /** 打开关联战役：路线战斗传 node_id，非路线战例 node_id 为空时按 battleId 打开 */
+  onOpenBattle?: (battle: { id: number; node_id: number | null; name?: string | null }) => void
   /** 人物朗读音色：由「声音设置 → 音色 → 人物朗读」统一控制，人物界面不再单独提供切换 */
   personVoice?: VoiceGender
 }): JSX.Element {
@@ -554,7 +555,7 @@ export default function PersonSidebar({
                       <button
                         key={battle.id}
                         className="lm-battle-chip lm-tap"
-                        onClick={() => onOpenBattle?.(battle.node_id)}
+                        onClick={() => onOpenBattle?.(battle)}
                       >
                         ⚔ {battle.name || `${lang === 'zh-CN' ? '战斗' : 'Battle'} ${battle.id}`}
                       </button>

@@ -58,13 +58,89 @@ def page_title(text: str, fallback: str) -> str:
     return m.group(1).strip() if m else fallback
 
 
-def page_brief(text: str) -> str:
+def _clip_sentence(text: str, limit: int = 60) -> str:
+    """把一段正文压成**语义完整**的短句（不出现「…」、不断在半句/半词）。
+
+    - 首句不超长 → 直接取首句；
+    - 首句超长 → 在次级标点（，；、：）处收尾并补句号；
+    - 英文优先按空格断词，并用英文句点收尾（不让英文条目出现中文句号）；
+    - 兜底 → 硬截后去掉悬空标点并补句号。
+    """
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        return ""
+    ascii_heavy = _is_ascii_heavy(text)
+    period = "." if ascii_heavy else "。"
+    # 1) 首句（中文 。！？；英文 ". " 或行尾句点）
+    m = re.search(r"[。！？]|\.(?=\s|$)", text)
+    if m:
+        first = text[: m.end()].strip()
+        if len(first) <= limit + 2:
+            return _normalize_end(first, ascii_heavy)
+    # 2) 首句超长 → 次级标点处收尾
+    cut = min(len(text), limit)
+    for i in range(cut, 0, -1):
+        if text[i - 1] in "，；、：,;:":
+            return text[:i].rstrip("，；、：,;: ").strip() + period
+    # 3) 英文按词边界截断，避免断在半词
+    if ascii_heavy and " " in text[:cut]:
+        return text[:cut].rsplit(" ", 1)[0].rstrip(",;: ") + "."
+    return text[:cut].rstrip("，；、：,;: ").strip() + period
+
+
+def _is_ascii_heavy(text: str) -> bool:
+    """粗略判断是否英文正文（ASCII 占比 > 60%）。"""
+    return sum(1 for c in text if ord(c) < 128) > len(text) * 0.6
+
+
+def _normalize_end(text: str, ascii_heavy: bool) -> str:
+    """英文摘要的句末标点归一为 ``.``（避免出现中文句号）。"""
+    text = text.strip()
+    if not ascii_heavy:
+        return text
+    text = re.sub(r"[。！？]\s*$", ".", text)
+    return text
+
+
+def _brief_is_complete(brief: str) -> bool:
+    """判断已有摘要是否「语句完整」：句末标点结尾，或尾部带 (sources: …) 的人工摘要。"""
+    if not brief:
+        return False
+    # 英文条目却以中文句号结尾 → 视为上一版生成的坏摘要，需要重算
+    if _is_ascii_heavy(brief) and re.search(r"[。！？]\s*$", brief):
+        return False
+    if re.search(r"[。！？.!?]\s*$", brief):
+        return True
+    return "(sources:" in brief or brief.endswith(")")
+
+
+_BRIEF_SKIP = ("#", "-", ">", "|", "!", "```", "<", "---")
+
+
+def page_brief(text: str, limit: int = 60) -> str:
+    """从页面正文提炼一句短简介。
+
+    优先「标题与首个二级标题之间的引言」，其次「首个章节内的第一段正文」——
+    兼容"只有 ``# 标题`` 直接进 ``## 生平``"的页面（此前这类页面简介为空）。
+    """
     body = FM_RE.sub("", text, count=1)
-    for block in body.split("\n## ")[0].splitlines():
-        line = block.strip()
-        if line and not line.startswith(("#", "-", ">", "|", "!")):
-            line = re.sub(r"[*_`\[\]]", "", line)
-            return line[:60] + ("…" if len(line) > 60 else "")
+    blocks = body.split("\n## ")
+    # 1) 首个二级标题之前的引言段
+    for line in blocks[0].splitlines():
+        line = line.strip()
+        if line and not line.startswith(_BRIEF_SKIP):
+            brief = _clip_sentence(re.sub(r"[*_`\[\]]", "", line), limit)
+            if brief:
+                return brief
+    # 2) 回退：首个章节（跳过章节标题行）里的第一段正文
+    for block in blocks[1:]:
+        lines = block.splitlines()
+        for line in lines[1:]:
+            line = line.strip()
+            if line and not line.startswith(_BRIEF_SKIP):
+                brief = _clip_sentence(re.sub(r"[*_`\[\]]", "", line), limit)
+                if brief:
+                    return brief
     return ""
 
 
@@ -97,7 +173,12 @@ def main(argv: list[str] | None = None) -> int:
         is_en = rel.endswith(".en.md")
         text = f.read_text(encoding="utf-8")
         title = page_title(text, f.stem)
-        brief = existing.get(rel) or page_brief(text)
+        # 人工摘要（语句完整）保留；**缺失、以 … 结尾、或断在半句的条目重新生成**，
+        # 保证每条简介都是完整句子。英文条目放宽到 110 字符（60 字符对英文太短）。
+        old = existing.get(rel) or ""
+        brief = old if _brief_is_complete(old) else (page_brief(text, 110 if is_en else 60) or old)
+        if brief.endswith("…"):
+            brief = _clip_sentence(brief.rstrip("…"), 110 if is_en else 60)
         groups.setdefault((type_name, is_en), []).append(f"- [{title}]({rel}) — {brief}".rstrip(" —"))
 
     lines = [HEADER.rstrip(), ""]

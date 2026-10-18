@@ -150,6 +150,22 @@ def _get_battle(db: Session, node_id: int) -> LongMarchBattle:
     return battle
 
 
+def _get_battle_by_id(db: Session, battle_id: int) -> LongMarchBattle:
+    """按战斗主键取战斗（非路线战例没有点位，只能按 id 查）。"""
+    battle = db.get(LongMarchBattle, battle_id)
+    if battle is None or battle.is_deleted:
+        raise HTTPException(status_code=404, detail="未找到该战例")
+    return battle
+
+
+def _display_name(db: Session, battle: LongMarchBattle, lang: str) -> str:
+    """战例/战斗展示名：路线战斗取点位名，非路线战例取自带名称。"""
+    if battle.node_id is not None:
+        return _node_name(db, battle.node_id, lang)
+    name = battle.battle_name_en if lang == "en-US" else battle.battle_name_zh
+    return name or battle.battle_name_zh or f"战例{battle.id}"
+
+
 def _get_lang_detail(db: Session, battle_id: int, lang: str) -> LongMarchBattleLang | None:
     """取指定语言详情，缺失时回退中文详情。"""
     detail = db.execute(
@@ -320,11 +336,11 @@ def _node_name(db: Session, node_id: int, lang: str) -> str:
     return f"点位{node_id}"
 
 
-def _narration_text(db: Session, battle: LongMarchBattle, node_id: int, lang: str) -> str:
-    """构造与前端一致的讲解文案（英文模式使用英文点位名与 en-US 详情）。"""
+def _narration_text(db: Session, battle: LongMarchBattle, node_id: int | None, lang: str) -> str:
+    """构造与前端一致的讲解文案（英文模式使用英文名称与 en-US 详情）。"""
     detail = _get_lang_detail(db, battle.id, lang)
-    name = _node_name(db, node_id, lang)
-    if lang == "en-US" and node_id in TROOP_EN:
+    name = _display_name(db, battle, lang)
+    if lang == "en-US" and node_id is not None and node_id in TROOP_EN:
         our = TROOP_EN[node_id]["ours"]
         enemy = TROOP_EN[node_id]["enemy"]
     else:
@@ -483,14 +499,9 @@ async def generate_narrate_audio(
 # ------------------------------------------------------------
 # 战斗详情（放在最后，避免覆盖上面的子路径）
 # ------------------------------------------------------------
-@router.get("/{node_id}")
-def get_battle_detail(
-    node_id: int,
-    lang: str = Query("zh-CN", description="语言编码：zh-CN / en-US"),
-    db: Session = Depends(get_db),
-):
-    """获取战斗完整信息（按地图点位 node_id 查询）。"""
-    battle = _get_battle(db, node_id)
+def _battle_payload(db: Session, battle: LongMarchBattle, lang: str) -> dict:
+    """战斗详情统一载荷（路线战斗与非路线战例共用）。"""
+    node_id = battle.node_id
     detail = _get_lang_detail(db, battle.id, lang)
 
     # 查询关联诗词
@@ -504,39 +515,60 @@ def get_battle_detail(
     ).scalars().all()
     audio_map = _poem_audio_map(db, list(poems))
 
-    # 敌我人数英文翻译
-    if lang == "en-US" and node_id in TROOP_EN:
+    # 敌我人数英文翻译（仅路线战斗有英文映射表）
+    if lang == "en-US" and node_id is not None and node_id in TROOP_EN:
         enemy_text = TROOP_EN[node_id]["enemy"]
         ours_text = TROOP_EN[node_id]["ours"]
     else:
         enemy_text = battle.enemy_troop_num
         ours_text = battle.our_troop_num
 
-    return ok(
-        {
-            "id": battle.id,
-            "node_id": battle.node_id,
-            "enemy_troop_num": enemy_text,
-            "our_troop_num": ours_text,
-            "enemy_equipment": battle.enemy_equipment,
-            "our_equipment": battle.our_equipment,
-            "battle_start_date": battle.battle_start_date,
-            "battle_end_date": battle.battle_end_date,
-            "story_summary": detail.story_summary if detail else None,
-            "battle_process": detail.battle_process if detail else None,
-            "battle_significance": detail.battle_significance if detail else None,
-            "poems": [
-                {
-                    "id": p.id,
-                    "title": p.poem_title,
-                    "content": p.poem_content,
-                    "note": p.poem_note,
-                    "audio_url": audio_map.get(p.audio_id) if p.audio_id else None,
-                }
-                for p in poems
-            ],
-            "images": _load_images(db, battle.id, lang),
-            "movies": _load_movies(db, node_id, battle.id, lang),
-            "related_persons": _load_persons(db, battle.id, lang),
-        }
-    )
+    return {
+        "id": battle.id,
+        "node_id": node_id,
+        "name": _display_name(db, battle, lang),
+        "enemy_troop_num": enemy_text,
+        "our_troop_num": ours_text,
+        "enemy_equipment": battle.enemy_equipment,
+        "our_equipment": battle.our_equipment,
+        "battle_start_date": battle.battle_start_date,
+        "battle_end_date": battle.battle_end_date,
+        "story_summary": detail.story_summary if detail else None,
+        "battle_process": detail.battle_process if detail else None,
+        "battle_significance": detail.battle_significance if detail else None,
+        "poems": [
+            {
+                "id": p.id,
+                "title": p.poem_title,
+                "content": p.poem_content,
+                "note": p.poem_note,
+                "audio_url": audio_map.get(p.audio_id) if p.audio_id else None,
+            }
+            for p in poems
+        ],
+        "images": _load_images(db, battle.id, lang),
+        "movies": _load_movies(db, node_id, battle.id, lang),
+        "related_persons": _load_persons(db, battle.id, lang),
+    }
+
+
+# 注意：/by-id/... 必须声明在 /{node_id} 之前，否则会被后者以 node_id="by-id" 匹配
+@router.get("/by-id/{battle_id}")
+def get_battle_detail_by_id(
+    battle_id: int,
+    lang: str = Query("zh-CN", description="语言编码：zh-CN / en-US"),
+    db: Session = Depends(get_db),
+):
+    """按战斗主键获取详情（非路线战例没有点位，前端从人物页跳转时使用）。"""
+    return ok(_battle_payload(db, _get_battle_by_id(db, battle_id), lang))
+
+
+@router.get("/{node_id}")
+def get_battle_detail(
+    node_id: int,
+    lang: str = Query("zh-CN", description="语言编码：zh-CN / en-US"),
+    db: Session = Depends(get_db),
+):
+    """获取战斗完整信息（按地图点位 node_id 查询）。"""
+    return ok(_battle_payload(db, _get_battle(db, node_id), lang))
+

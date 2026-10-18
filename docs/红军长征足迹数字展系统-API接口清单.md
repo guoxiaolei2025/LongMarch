@@ -1,6 +1,6 @@
 # 红军长征足迹数字展系统 - API 接口清单
 
-> 版本：V0.2 ｜ 更新：2026-10-06
+> 版本：V0.3 ｜ 更新：2026-10-18（新增 `/api/battle/by-id/{battle_id}`、限流/追踪/审计约定）
 > 后端：FastAPI，默认 `http://localhost:8000`（Swagger：`/docs`）
 > 前端：`frontend/src/api.ts` 为唯一客户端契约来源，本清单与其保持一致。
 
@@ -10,10 +10,14 @@
 |---|---|
 | 响应包装 | `{ "code": 0, "message": "ok", "data": ... }`；`code != 0` 视为业务失败 |
 | 例外 | `POST /api/knowledge/query` 直接返回 `{answer, citations}`（不包装） |
-| 鉴权 | 请求头 `Authorization: Bearer <JWT>`；JWT 为 HS256，载荷含 `sub`（用户ID）、`role`、`exp` |
+| 鉴权 | 请求头 `Authorization: Bearer <JWT>`；JWT 为 HS256，载荷含 `sub`（用户ID）、`role`、`exp`（默认 12 小时） |
 | 角色 | `1` 管理员、`2` 讲师、`3` 研学学习者 |
 | 权限依赖 | `require_user` / `require_staff`（管理+讲师）/ `require_admin` |
 | 语言 | 查询参数 `lang`，取值 `zh-CN` / `en-US`（默认 `zh-CN`） |
+| 限流 | 登录 10 次/分、TTS·LLM 30 次/分、其余 300 次/分（按客户端 IP）；超限返回 **429** + `Retry-After`，响应体 `{detail, bucket, retry_after_seconds}` |
+| 追踪 | 每个响应带 `X-Request-ID`（访问日志同 `rid=` 前缀，便于排查） |
+| 审计 | `POST/PUT/PATCH/DELETE /api/admin/**` 自动写入 `sys_audit_log`（操作人/方法/路径/状态/IP） |
+| 安全头 | `X-Content-Type-Options` / `X-Frame-Options: DENY` / `Referrer-Policy` / `Permissions-Policy` / `COOP` / CSP |
 | 静态资源 | 后端挂载 `/static`（TTS 音频、上传素材）；前端挂载 `/videos`、`/subtitles`、`/bgm.mp3` |
 
 ---
@@ -46,11 +50,14 @@
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/{node_id}?lang=` | 战斗完整详情：梗概/过程/意义/敌我兵力装备/起止日期 + `poems[]`(含 `audio_url`) + `images[]` + `movies[]`(含双语字幕地址) + `related_persons[]` |
+| GET | `/by-id/{battle_id}?lang=` | **非路线战例**详情（`node_id` 为空，如红二/红四/红二十五军战例）：返回结构同上，另含 `name`（战例名）、`node_id=null`；人物页「参与战役」点击非路线战例时使用 |
 | GET | `/{node_id}/images` | 关联历史配图（`resource_asset.asset_type=1`，已审核） |
 | GET | `/{node_id}/movies` | 关联影视片段（`rel_type=3`，已审核；库中无数据时回退内置片段表） |
 | GET | `/{node_id}/persons` | 关联人物 |
 | POST | `/poem/{poem_id}/audio` | 生成/获取诗词独立音轨 → `{poem_id, audio_url, cached}` |
 | POST | `/{node_id}/narrate-audio` | 生成/获取整段讲解音轨 → `{node_id, audio_url, cached}` |
+
+> 路由顺序注意：`/by-id/...` 必须声明在 `/{node_id}` 之前，否则会被后者以 `node_id="by-id"` 匹配（422）。
 
 ---
 
@@ -58,8 +65,8 @@
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/list?lang=&keyword=&troop=&duty=&page=&page_size=` | 分页 + 可选关键词/职务/部队筛选 → `{list,total}`（**筛选参数当前仅 API 可用**：人物仅 10 位，前端按产品要求未做筛选/搜索界面） |
-| GET | `/{person_id}?lang=` | 人物详情 + `battles[]`（关联战斗，可跳转地图） |
+| GET | `/list?lang=&keyword=&troop=&duty=&page=&page_size=` | 分页 + 可选关键词/职务/部队筛选 → `{list,total}`（前端人物专题已支持**搜索 + 长征部队筛选 + 拼音排序**，共 65 位） |
+| GET | `/{person_id}?lang=` | 人物详情 + `battles[]`（关联战斗，可跳转地图；`node_id` 为 `null` 表示非路线战例，前端按 `id` 打开） |
 
 ---
 

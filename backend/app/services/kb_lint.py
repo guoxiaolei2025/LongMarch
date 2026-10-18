@@ -22,12 +22,15 @@ LLM 调用/解析失败只写入 ``llm_analysis`` 说明，**不让整个 Lint �
 from __future__ import annotations
 
 import json
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
 
 from app.services.knowledge_wiki import WIKI_ROOT, _append_file, _read_file
 from app.services.llm import llm_client
+
+logger = logging.getLogger("longmarch.kb_lint")
 
 # ------------------------------------------------------------
 # 常量
@@ -313,6 +316,48 @@ def _parse_json_array(content: str) -> list | None:
     return data if isinstance(data, list) else None
 
 
+def _salvage_objects(content: str) -> list[dict]:
+    """从**被截断**的 JSON 数组里抢救完整对象（大括号配对扫描，跳过字符串内的括号）。
+
+    背景：LLM 输出超过 ``max_tokens`` 时数组会被截断，整段 ``json.loads`` 必然失败，
+    此前会静默丢弃全部告警（summary 显示 0，掩盖真实问题）。这里逐个对象解析。
+    """
+    text = content or ""
+    out: list[dict] = []
+    depth = 0
+    start: int | None = None
+    in_str = False
+    escaped = False
+    for i, ch in enumerate(text):
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "{":
+            if depth == 0:
+                start = i
+            depth += 1
+        elif ch == "}":
+            if depth:
+                depth -= 1
+                if depth == 0 and start is not None:
+                    chunk = text[start : i + 1]
+                    try:
+                        obj = json.loads(chunk)
+                    except (json.JSONDecodeError, ValueError):
+                        obj = None
+                    if isinstance(obj, dict):
+                        out.append(obj)
+                    start = None
+    return out
+
+
 def _llm_check(pages: list[str], contents: dict[str, str]) -> tuple[list[dict], str | None]:
     """LLM 语义检查，返回 ``(issues, llm_analysis)``；任何失败都不抛异常。"""
     if not pages:
@@ -329,7 +374,8 @@ def _llm_check(pages: list[str], contents: dict[str, str]) -> tuple[list[dict], 
     user = "以下是知识库页面摘要：\n\n" + "\n\n".join(blocks) + "\n\n请输出 JSON 数组。"
 
     try:
-        result = llm_client.chat(_LLM_SYSTEM, user, max_tokens=2000)
+        # 放宽输出上限：212 页摘要的语义告警可能超过 2000 token，截断会导致解析失败
+        result = llm_client.chat(_LLM_SYSTEM, user, max_tokens=6000)
     except RuntimeError as exc:  # LLM 未配置
         return [], f"LLM 未配置，已跳过语义检查：{exc}"
     except Exception as exc:  # 网络/服务端错误：不阻断整体 Lint
@@ -337,8 +383,14 @@ def _llm_check(pages: list[str], contents: dict[str, str]) -> tuple[list[dict], 
 
     raw = getattr(result, "content", "") or ""
     data = _parse_json_array(raw)
+    salvaged = 0
     if data is None:
-        return [], f"LLM 分析结果解析失败，未生成语义告警。原始输出：{raw[:1000]}"
+        # 输出被截断时，从完整对象中抢救告警（不再静默丢弃）
+        data = _salvage_objects(raw)
+        salvaged = len(data)
+        if not data:
+            return [], f"LLM 分析结果解析失败，未生成语义告警。原始输出：{raw[:1000]}"
+        logger.warning("LLM Lint 输出被截断，已抢救 %d 条告警（可调大 max_tokens）", salvaged)
 
     issues: list[dict] = []
     for item in data:
@@ -360,6 +412,12 @@ def _llm_check(pages: list[str], contents: dict[str, str]) -> tuple[list[dict], 
                 detail,
                 "请管理员人工甄别，必要时置采集任务 conflict_alert=1",
             )
+        )
+    if salvaged:
+        return (
+            issues,
+            f"⚠ LLM 输出被截断，已从完整对象中抢救 {salvaged} 条告警（如需全量请调大 max_tokens）。\n"
+            + raw[:MAX_LLM_ANALYSIS_CHARS],
         )
     return issues, raw[:MAX_LLM_ANALYSIS_CHARS]
 

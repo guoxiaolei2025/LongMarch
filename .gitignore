@@ -15,6 +15,9 @@ frontend/public/videos/*.mp4
 backend/knowledge-base/raw/*
 !backend/knowledge-base/raw/README.md
 
+# 数据库备份（含用户数据与口令哈希，禁止入库）
+backend/backups/
+
 # 运行时产物
 .tmp/
 .tmpbuild/

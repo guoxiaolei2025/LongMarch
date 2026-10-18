@@ -19,7 +19,7 @@ The bloodiest battle of the Long March, breaking the enemy's fourth blockade lin
 After breaking three blockade lines, the Red Army faced over 300,000 KMT troops along the Xiang River, which tried to encircle and destroy the army east of the river.
 
 ## Forces
-- Enemy: over 300,000 KMT troops with aircraft, heavy artillery and navy support.
+- Enemy: over 300,000 KMT troops with aircraft and heavy artillery support; enemy aircraft bombed and strafed the crossing troops.
 - Ours: the Central Red Army of over 86,000 (at departure), reduced to about 30,000 after the battle; rifle and machine-gun based, critically short of ammunition.
 
 ## Battle Process

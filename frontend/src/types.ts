@@ -90,7 +90,7 @@ export interface PersonDetail extends PersonItem {
   life_brief: string | null
   march_story: string | null
   history_evaluation: string | null
-  battles?: { id: number; node_id: number; name: string | null }[]
+  battles?: { id: number; node_id: number | null; name: string | null }[] // node_id 为空 = 非路线战例
 }
 
 // ---------------- 认证 ----------------

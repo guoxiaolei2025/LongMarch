@@ -8,12 +8,13 @@
 |---|---|
 | 前端 | React 19 + TypeScript + Vite + Three.js / R3F（drei） |
 | 地图 | 本地化 DataV 省级 GeoJSON + ExtrudeGeometry 3D 板块（`public/china-provinces.json`，475KB） |
-| 后端 | FastAPI (Python) + Uvicorn + APScheduler |
-| 数据库 | MySQL 8.0（16 张基础表 + V2 迁移 5 张表） |
+| 后端 | FastAPI (Python) + Uvicorn + APScheduler（支持移出进程由 `worker.py` 运行） |
+| 数据库 | MySQL 8.0（16 张基础表 + V2 迁移 5 张表 + V3 审计表 1 张 = 22 张） |
 | 认证 | 标准库实现的 PBKDF2-SHA256 密码哈希 + HS256 JWT（无 passlib/python-jose 依赖） |
 | 知识库 | llm-wiki（Markdown 页面仓库，无向量库；人工审核 diff 后生效） |
 | LLM | DeepSeek API（问答 / 摄取 / 出题 / Lint） |
 | 语音 | edge-tts（中英双语、多音色、LRU 磁盘缓存） |
+| 多实例（可选） | Redis（分布式限流 + 定时任务单跑锁）+ 对象存储（SigV4，素材共享） |
 
 > 依赖边界：认证与 JWT 使用 Python 标准库实现，数据库结构变更使用 `sql/*.sql` 脚本，**未引入** passlib / python-jose / alembic。
 
@@ -25,25 +26,34 @@ LongMarch/
 ├── start-all.ps1                 # 启动脚本实现（UTF-8 BOM，含前置检查与就绪轮询）
 ├── backend/                      # FastAPI 后端
 │   ├── app/
-│   │   ├── main.py               # 入口：路由装配、静态挂载、定时任务（03:00 采集 / 04:00 清理 TTS 缓存）
+│   │   ├── main.py               # 入口：路由装配、中间件（限流/安全头/请求ID/审计）、静态挂载、定时任务
 │   │   ├── config.py             # 配置（.env）
 │   │   ├── database.py           # 引擎与会话
-│   │   ├── core/security.py      # 密码哈希、JWT、权限依赖
-│   │   ├── models/               # 21 个 ORM 模型（含 user/exam/config/knowledge）
+│   │   ├── core/                 # security（密码/JWT/权限）、uploads（魔数+尺寸校验）、
+│   │   │                         # http_guard（安全头/请求ID）、rate_limit（令牌桶/Redis 窗口）、
+│   │   │                         # audit（后台写操作审计）、redis_client（纯标准库 RESP 客户端）
+│   │   ├── models/               # 22 个 ORM 模型（含 user/exam/config/knowledge/audit）
 │   │   ├── routers/              # auth/site/map/battle/person/exam/knowledge/tts/admin/admin_knowledge
 │   │   ├── schemas/              # 响应包装 ok() 与入参模型
-│   │   └── services/             # crawler / knowledge_wiki / kb_review / kb_lint / llm / tts_cache / storage / exam_service
-│   ├── knowledge-base/           # llm-wiki 知识库
+│   │   └── services/             # crawler / knowledge_wiki / kb_review / kb_lint / llm / tts_cache /
+│   │                             # storage（local+OSS）/ exam_service / task_lock（任务单跑锁）
+│   ├── knowledge-base/           # llm-wiki 知识库（wiki 212 页 + raw 101 份）
 │   │   ├── SCHEMA.md             # LLM 维护知识库的行为准则
-│   │   ├── raw/                  # 原始史料（events / battles / persons，只读）
+│   │   ├── raw/                  # 原始史料（events / battles / persons / ingest，只读）
 │   │   ├── wiki/                 # 结构化页面（battles / persons / events / concepts / sources，审核后生效）
-│   │   ├── index.md / log.md / crawl_log.md / audit_report.md / lint_report.md
+│   │   ├── index.md / log.md / crawl_log.md / audit_report.md / lint_report.md / lint_baseline.json
 │   │   └── .pending/ .approved/ .rejected/ .archive/   # 待审快照 / 审核归档 / 驳回 / 历史版本（运行时生成）
-│   ├── scripts/                  # 采集：crawl_once.py / daily_crawl.bat / register_daily_crawl.ps1
-│   │                             # 治理：kb_audit / kb_ingest_batch / kb_translate / kb_reindex / kb_xref / kb_retrieval_check
-│   │                             # 内容：gen_exam_questions（出题）/ import_kb_persons（人物入库）；自检：smoke_test.py
+│   ├── scripts/                  # 采集：crawl_once / daily_crawl.bat / register_daily_crawl.ps1
+│   │                             # 治理：kb_audit / kb_ingest_batch / kb_translate / kb_reindex / kb_xref /
+│   │                             #       kb_retrieval_check / kb_lint_baseline / kb_archive_ingest
+│   │                             # 内容：gen_exam_questions / import_kb_persons / import_kb_battles / gen_person_pinyin
+│   │                             # 运维：smoke_test / set_passwords / backup_db
+│   ├── tests/                    # 标准库 unittest（45 用例：安全/上传/限流/存储/Redis/任务锁/HTTP 契约）
+│   ├── worker.py                 # 独立定时任务进程（SCHEDULER_MODE=external 时使用）
+│   ├── backups/                  # 数据库备份（backup_db.py 生成，保留 14 份）
 │   ├── static/                   # audio（TTS 缓存）/ uploads（A06 上传素材）
-│   └── requirements.txt
+│   ├── requirements.txt          # 依赖已锁定精确版本
+│   └── .env.example
 ├── frontend/                     # React 前端
 │   ├── src/
 │   │   ├── api.ts                # 全部接口客户端（唯一契约来源）
@@ -121,13 +131,14 @@ npm run dev -- --port 5173
 
 | 账号 | 密码 | 角色 | 权限 |
 |---|---|---|---|
-| `admin` | `Admin@123456` | 管理员 | 后台 A01~A09 全部功能 |
-| `teacher` | `Admin@123456` | 讲师 | 仪表盘 + 学习统计 |
-| `learner` | `Learner@123456` | 研学学习者 | 前台学习者功能（答题闯关/错题本/证书）；**测试账号，保留不删除** |
+| `admin` | `Lm@Admin#2026` | 管理员 | 后台 A01~A09 全部功能 |
+| `teacher` | `Lm@Teach#2026` | 讲师 | 仪表盘 + 学习统计 |
+| `learner` | `Lm@Learn#2026` | 研学学习者 | 前台学习者功能（答题闯关/错题本/证书）；**测试账号，保留不删除** |
 | —— | —— | 研学学习者 | 也可在前台自助注册（右上角「登录/注册」） |
 
+> 口令已于 P0 安全加固时从弱口令升级（旧 `Admin@123456` / `Learner@123456` 已失效）；批量改密用 `backend/scripts/set_passwords.py`。
 > 登录后点右上角头像 → **修改密码** 即可自助改密（原密码校验 + 两次输入一致性校验）。
-> ⚠️ 上线前必须修改默认密码，并替换 `.env` 中的 `SECRET_KEY`。
+> ⚠️ 上线前必须修改这几个默认口令，并替换 `.env` 中的 `SECRET_KEY`（非 DEBUG 模式下若仍为开发默认值，后端会拒绝启动）。
 
 ## 功能模块
 
@@ -140,20 +151,23 @@ npm run dev -- --port 5173
 | TTS 语音讲解 | ✅ | 中英双语、男女声、音量控制、LRU 磁盘缓存、彩词独立音轨 |
 | 诗词独立音轨 + 连续播放 | ✅ | 讲解音轨 + 诗词音轨可分别播放，支持连续播放 |
 | 电影播放 + 双语字幕 | ✅ | 片段库 + `<track>` 中英字幕切换（当前为占位视频与占位字幕） |
-| 人物专题（65 人·可检索） | ✅ | 知识库 65 个人物页全量入库（中英双语：生平简介 / 长征期间主要事迹 / 历史评价），含生卒、籍贯、长征时期任职、关联战役；**支持搜索（中文名 / 英文名 / 拼音全拼 / 声母缩写 / 职务 / 籍贯）与按长征部队筛选（红一 · 红二 · 红四方面军、红二十五军、中央机关及其他），默认按姓名拼音排序**；肖像 33/65（待补清单见 [待补人物肖像清单](docs/待补人物肖像清单.md)），无图走首字占位降级 |
+| 人物专题（65 人·可检索） | ✅ | 知识库 65 个人物页全量入库（中英双语：生平简介 / 长征期间主要事迹 / 历史评价），含生卒、籍贯、长征时期任职、关联战役；**支持搜索（中文名 / 英文名 / 拼音全拼 / 声母缩写 / 职务 / 籍贯）与按长征部队筛选（红一 · 红二 · 红四方面军、红二十五军、中央机关及其他），默认按姓名拼音排序**；肖像 **65/65 全量**（统一中心裁 3:4 → JPG q85，`resource_asset` 登记并带授权提示） |
 | 答题研学（75 题双语） | ✅ | 7 场战斗每场 10 题（`gen_exam_questions.py` 依知识库 LLM 生成 + 逐字落地校验 + 幂等去重）；自由练习 / 闯关 / 错题本 / 学习统计 |
 | 闯关 + 电子证书 | ✅ | 按长征时间线 7 关线性解锁，通关自动签发中英双语证书，canvas 导出 PNG |
 | 错题本 + 答题统计 | ✅ | 按最新作答判定，可重练消错；管理员端高频错题统计 |
 | 知识问答（DeepSeek） | ✅ | 读 index → 定位页面 → 钻取作答，返回引用页面路径；**默认只引用 `wiki/` 权威层**（`KB_CITATION_SCOPE` 可切换为含 `raw/` 原始素材，并显式标注「未经审核」） |
 | 知识库审核 diff 流程 | ✅ | LLM 生成页面先入待审区，人工审 diff 通过后合入 wiki 并同步 index/log（索引按类型/语言分区插入） |
 | 史实校验 Lint | ✅ | 8 类结构检查 + LLM 跨页矛盾分析，报告落盘；当前 0 error / 0 warning |
-| 知识库治理工具链 | ✅ | `kb_audit`（体检）/`kb_ingest_batch`（批量摄取+审核）/`kb_translate`（中英双语）/`kb_reindex`（索引重建）/`kb_xref`（关联引用治理）/`kb_retrieval_check`（检索自检）/`gen_exam_questions`（依知识库出题）/`import_kb_persons`（人物页入库）；当前 **178 页**（zh 89 / en 89，全部 approved） |
+| 知识库治理工具链 | ✅ | `kb_audit`（体检）/`kb_ingest_batch`（批量摄取+审核）/`kb_translate`（中英双语）/`kb_reindex`（索引重建）/`kb_xref`（关联引用治理）/`kb_retrieval_check`（检索自检）/`gen_exam_questions`（依知识库出题）/`import_kb_persons`（人物页入库）/`import_kb_battles`（战例页入库）/`gen_person_pinyin`/`kb_lint_baseline`/`kb_archive_ingest`；当前 **212 页**（zh 106 / en 106，全部 approved） |
 | 用户权限 / 管理后台 | ✅ | 三角色账号体系 + JWT；后台 A01~A09（节点/人物/题库/素材/知识库/统计/设置） |
 | 中英双语切换 | ✅ | UI、点位、史料、人物、诗词、题目、证书全量双语；角色/权限标签按语言显示（管理员 ↔ Administrator） |
 | 移动端适配 | ✅ | 响应式断点、汉堡菜单、44px 触控可达、安全区、禁横向滚动、资源懒加载 |
-| 自动采集 + 定时爬取 | ✅ | 进程内 APScheduler（03:00）+ 系统级脚本（任务计划程序，需管理员按需注册） |
-| Redis 缓存 + 对象存储 OSS | ⏳ | 单机部署不需要；已预留 `storage.py` 扩展点与说明 |
-| 真实纪录片视频 / 历史照片 | ⏳ | 需人工按授权来源采集后经后台 A06 上传（合规要求禁止自动全网抓取） |
+| 安全加固（P0） | ✅ | JWT **12 小时** + 非 DEBUG 模式拒绝使用开发默认密钥启动；接口限流（登录 10/分、TTS·LLM 30/分、其余 300/分，429 带 `Retry-After`）；安全响应头（CSP / X-Frame-Options / Referrer-Policy / Permissions-Policy / COOP）；上传按**文件头魔数 + 图片尺寸**校验；`X-Request-ID` 追踪；后台写操作审计表 `sys_audit_log`；`scripts/backup_db.py` 一键备份（保留 14 份）；种子口令已升级为强口令 |
+| 工程化（P1） | ✅ | `backend/tests/` 标准库 unittest（**45 用例**）+ `.github/workflows/ci.yml`（后端测试/体检 + 前端 tsc/build）；后端依赖**锁定版本**；前端**代码分割**（首屏 1307 KB → 192 KB，three/地图按需加载）；全局 ErrorBoundary；弹层 **Esc 关闭 + Tab 焦点陷阱**；`kb_lint_baseline.py` 固化 Lint 基线；拼音索引自动生成；`kb_archive_ingest.py` 归档采集快照 |
+| 自动采集 + 定时爬取 | ✅ | 两种模式：`SCHEDULER_MODE=inprocess`（API 进程内，默认）或 `external`（`backend/worker.py` 独立运行，多实例推荐）；另有系统级脚本（任务计划程序，需管理员按需注册） |
+| **多实例化（Redis + OSS）** | ✅ | `REDIS_URL` 启用**分布式限流**（Redis 固定窗口，跨实例共享）与**定时任务单跑锁**；`SCHEDULER_MODE=external` + `backend/worker.py` 把调度移出 API 进程；`STORAGE_BACKEND=oss` 的**SigV4 对象存储上传**（无 SDK 依赖）；会话无状态，Redis 故障自动回退进程内 |
+| **非路线战例** | ✅ | `long_march_battle.node_id` 改为可空，入库 **11 个非路线战例**（红二/红四/红二十五军 + 吴起镇切尾巴）；人物「参与战役」打通 `node_id=null` 的按 battle_id 打开；无关联战役人物 **30 → 15** |
+| 真实纪录片视频 / 历史照片 | ⏳ | **暂缓（待授权）**：需人工按授权来源采集后经后台 A06 上传（合规要求禁止自动全网抓取） |
 | BGM 音频压缩 | ✅ | ffmpeg 已安装（加入用户 PATH）；22.1MB → 10.6MB（48kbps 单声道），时长一致，另保留懒加载 |
 | 音频偏好持久化 | ✅ | 背景音乐音量（默认 15%）、讲解音量、**三种场景音色**写入 `localStorage`，刷新后仍生效；「声音设置」提供「恢复默认」 |
 | 音色按场景设置 | ✅ | 前台「声音设置」里「战斗讲解 / 诗词朗诵 / 人物朗读」各自选择男声/女声（诗词女声走 `poem_female` 音色），战斗与人物界面内不再出现音色控件 |
@@ -164,7 +178,7 @@ npm run dev -- --port 5173
 
 | 方式 | 触发 | 说明 |
 |---|---|---|
-| APScheduler | 后端进程存活时 | 每日 03:00 知识库采集、04:00 清理 TTS 缓存（`app/main.py`） |
+| APScheduler | 后端进程存活时（或外部 `worker.py`） | 每日 03:00 知识库采集、04:00 清理 TTS 缓存（`app/main.py` / `worker.py`，均带 Redis 单跑锁） |
 | Windows 任务计划程序 | 系统级，与后端无关 | `backend/scripts/register_daily_crawl.ps1`（每天 03:00；**交付时未注册**） |
 
 ```powershell
@@ -189,21 +203,27 @@ powershell -ExecutionPolicy Bypass -File backend\scripts\register_daily_crawl.ps
 - 采集源限定为 `docs/知识库素材来源清单.md` 中评估通过的权威公开站点，请求间隔 ≥0.5s。
 - 知识库非 git 仓库，diff/回滚使用文件系统快照 + `difflib` 实现。
 - 命令行工具（`backend/scripts/`）：`kb_audit.py` 体检、`kb_ingest_batch.py` 批量摄取/审核、`kb_translate.py` 中英双语补全、`kb_reindex.py` 索引重建、`kb_xref.py` 关联引用治理、`kb_retrieval_check.py` 检索自检（不调用 LLM）、`gen_exam_questions.py` 依知识库出题、`import_kb_persons.py` 人物页入库、`smoke_test.py` 端到端冒烟、`crawl_once.py` 手动采集。
-- 例行维护、体检项、已知史料分歧与 RAW 消化进度见 **[知识库治理说明](docs/红军长征足迹数字展系统-知识库治理说明.md)**（当前：wiki **178 页**全部 approved、结构问题 0、Lint 0 告警、raw 82 份已消化 69 份）。
+- 例行维护、体检项、已知史料分歧与 RAW 消化进度见 **[知识库治理说明](docs/红军长征足迹数字展系统-知识库治理说明.md)**（当前：wiki **212 页**全部 approved、结构问题 0、Lint 0 告警、raw 82 份已消化 69 份）。
 
 ## 环境变量（backend/.env）
 
 | 变量 | 说明 |
 |---|---|
 | `DATABASE_URL` | MySQL 连接串 |
-| `SECRET_KEY` | JWT 签名密钥（**上线必须替换**） |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | 令牌有效期（默认 7 天） |
+| `SECRET_KEY` | JWT 签名密钥（**上线必须替换**；非 DEBUG 下仍为开发默认值会拒绝启动） |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | 令牌有效期（默认 **720 分钟 = 12 小时**） |
+| `REQUIRE_SECURE_SECRET` | 是否开启"禁止开发默认密钥启动"守卫（默认 `true`） |
 | `CORS_ORIGINS` | 前端地址白名单 |
+| `RATE_LIMIT_ENABLED` / `RATE_LIMIT_LOGIN_PER_MIN` / `RATE_LIMIT_EXPENSIVE_PER_MIN` / `RATE_LIMIT_API_PER_MIN` | 接口限流（默认开；登录 10、TTS·LLM 30、其余 300 次/分） |
+| `SECURITY_HEADERS_ENABLED` | 安全响应头（CSP / X-Frame-Options 等，默认开） |
 | `LLM_API_BASE` / `LLM_API_KEY` / `LLM_MODEL` | DeepSeek 等 OpenAI 兼容接口 |
 | `WIKI_ROOT` | 知识库根目录（默认 `knowledge-base`） |
 | `KB_CITATION_SCOPE` | 问答引用范围：`wiki`（默认，只引用经审核的 `wiki/` 权威层）｜`wiki_raw`（允许 `raw/` 原始素材，回答与引用会标注「未经审核」） |
 | `UPLOAD_MAX_BYTES` | 素材上传上限（默认 8MB） |
-| `STORAGE_BACKEND` | `local` / `oss`（对象存储扩展点） |
+| `STORAGE_BACKEND` | `local`（写 `backend/static/uploads`）/ `oss`（SigV4 对象存储，多实例共享） |
+| `REDIS_URL` | Redis 地址；**留空 = 单实例**（限流与任务锁退回进程内/本地文件锁） |
+| `SCHEDULER_MODE` | `inprocess`（默认，API 进程内跑定时任务）/ `external`（由 `backend/worker.py` 运行，多实例推荐） |
+| `OSS_ENDPOINT` / `OSS_REGION` / `OSS_BUCKET` / `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` / `OSS_PUBLIC_BASE` / `OSS_PATH_PREFIX` | 对象存储配置（`STORAGE_BACKEND=oss` 时生效） |
 | `TTS_CACHE_MAX_FILES` | TTS 缓存文件数上限（默认 100，LRU 清理） |
 
 ## 开发文档
@@ -212,7 +232,7 @@ powershell -ExecutionPolicy Bypass -File backend\scripts\register_daily_crawl.ps
 |---|---|
 | [PRD](docs/红军长征足迹数字展系统-PRD.md) | 产品需求与验收标准 |
 | [全面项目设计文档](docs/红军长征足迹数字展系统-全面项目设计文档.md) | 系统架构与模块设计 |
-| [数据库设计文档](docs/红军长征足迹数字展系统-数据库设计文档.md) | 16 张基础表 DDL 与 ER 关系（V2 迁移见 `sql/migration_v2.sql`） |
+| [数据库设计文档](docs/红军长征足迹数字展系统-数据库设计文档.md) | 16 张基础表 DDL 与 ER 关系（V2 迁移见 `sql/migration_v2.sql`，V3 审计表见 `sql/migration_v3.sql`，V4 非路线战例见 `sql/migration_v4.sql`） |
 | [知识库 Schema 约定](docs/红军长征足迹数字展系统-知识库Schema约定.md) | LLM 摄取/问答/Lint 行为准则 |
 | [知识库治理说明](docs/红军长征足迹数字展系统-知识库治理说明.md) | 引用红线（wiki/raw）、治理流程、工具链、例行维护、体检与萃取记录、待人工核对项 |
 | [地图模块设计文档](docs/红军长征足迹数字展系统-地图模块设计文档.md) | 地图渲染与交互设计 |
@@ -220,6 +240,7 @@ powershell -ExecutionPolicy Bypass -File backend\scripts\register_daily_crawl.ps
 | [API 接口清单](docs/红军长征足迹数字展系统-API接口清单.md) | 全部接口、响应结构、闯关判分口径、已知限制 |
 | [部署与运维说明](docs/红军长征足迹数字展系统-部署与运维说明.md) | 启动流程、系统级定时任务、缓存/存储/字幕/视频替换、安全清单 |
 | [待优化清单](docs/红军长征足迹数字展系统-待优化清单.md) | 迭代状态、未完成项原因、下一轮建议 |
+| [优化点评估](docs/红军长征足迹数字展系统-优化点评估.md) | 全项目优化点分级评估（P0 上线阻断 / P1 质量体验 / P2 增强）+ **缺失材料清单** + 排期建议 |
 | [知识库素材来源清单](docs/知识库素材来源清单.md) | 采集源评估结论 |
 | [UI 验收截图](docs/ui-screenshots/README.md) | 分轮浏览器断言记录（每轮 10~30+ 项）与各页面截图（含历轮缺陷修复留档） |
 | [待补人物肖像清单](docs/待补人物肖像清单.md) | 缺图人物名单（姓名 / slug / 生卒 / 籍贯 / 长征任职 / 目标文件名）+ 处理规范与入库步骤 |

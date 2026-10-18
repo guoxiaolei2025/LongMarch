@@ -18,7 +18,7 @@ Li Xiannian (1909–1992), a native of Hong'an, Hubei. A great proletarian revol
 
 ## Long March Deeds
 
-Li Xiannian participated in founding the Hubei-Henan-Anhui and Sichuan-Shaanxi revolutionary base areas. In May 1935, he joined the Long March. In October 1936, he was ordered to lead the 30th Army of the Red Fourth Front Army across the Yellow River in Gansu and take part in the West Route Army's western expedition, serving as a member of the Military and Political Committee of the West Route Army. After the western expedition failed in March 1937, he led the remaining forces of the West Route Army in fighting their way to Xinjiang. At the end of that year he arrived in Yan'an and studied at the Anti-Japanese Military and Political University and the Marxist-Leninist Institute.
+Li Xiannian participated in founding the Hubei-Henan-Anhui and Sichuan-Shaanxi revolutionary base areas. In March 1935 he began the Long March with the Fourth Front Army by forcing the Jialing River. In October 1936, he was ordered to lead the 30th Army of the Red Fourth Front Army across the Yellow River in Gansu and take part in the West Route Army's western expedition, serving as a member of the Military and Political Committee of the West Route Army. After the western expedition failed in March 1937, he led the remaining forces of the West Route Army in fighting their way to Xinjiang. At the end of that year he arrived in Yan'an and studied at the Anti-Japanese Military and Political University and the Marxist-Leninist Institute.
 
 ## Historical Evaluation
 

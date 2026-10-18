@@ -17,7 +17,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.config import settings
+from app.config import DEFAULT_DEV_SECRET, settings
+from app.core.audit import AuditLogMiddleware
+from app.core.http_guard import RequestContextMiddleware, SecurityHeadersMiddleware
+from app.core.rate_limit import BUCKET_API, BUCKET_EXPENSIVE, BUCKET_LOGIN, RateLimitMiddleware
 from app.routers import (
     admin,
     admin_knowledge,
@@ -31,6 +34,7 @@ from app.routers import (
     tts,
 )
 from app.services.crawler import run_crawl
+from app.services.task_lock import run_with_lock
 
 logging.basicConfig(
     level=logging.INFO,
@@ -55,30 +59,76 @@ def _cleanup_tts_cache() -> None:
         logger.exception("TTS 缓存清理失败")
 
 
+def _guard_secret_key() -> None:
+    """P0 安全守卫：非 debug 模式若仍用开发默认密钥则拒绝启动（防 JWT 伪造）。"""
+    if settings.require_secure_secret and not settings.debug and settings.secret_key == DEFAULT_DEV_SECRET:
+        raise RuntimeError(
+            "检测到 SECRET_KEY 仍为开发默认值。请在 backend/.env 设置随机 SECRET_KEY 后重启："
+            '  SECRET_KEY="<至少 32 位随机字符串>"'
+        )
+
+
+def _warn_default_passwords() -> None:
+    """启动自检：若仍有账号使用文档默认口令，打印醒目警告（不阻断启动，便于课堂演示环境）。"""
+    try:
+        from sqlalchemy import text
+
+        from app.database import SessionLocal
+        from app.core.security import verify_password
+
+        known = {"admin": "Admin@123456", "teacher": "Admin@123456", "learner": "Learner@123456"}
+        db = SessionLocal()
+        try:
+            rows = db.execute(text("select username, password_hash from sys_user")).fetchall()
+        finally:
+            db.close()
+        weak = [u for u, h in rows if u in known and verify_password(known[u], h)]
+        if weak:
+            logger.warning(
+                "⚠ 以下账号仍在使用文档默认口令，上线前必须修改：%s（可用 scripts/set_passwords.py）",
+                "、".join(weak),
+            )
+    except Exception:  # noqa: BLE001 - 自检失败不影响启动
+        logger.debug("默认口令自检跳过（数据库不可用）", exc_info=True)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    scheduler.add_job(
-        run_crawl, "cron", hour=3, minute=0, id="daily_crawl", replace_existing=True
-    )
-    # TTS 缓存：每月 1 日 04:00 自动清理一次（其余时间手工清理，见 POST /api/tts/cache/cleanup）
-    scheduler.add_job(
-        _cleanup_tts_cache,
-        "cron",
-        day=1,
-        hour=4,
-        minute=0,
-        id="monthly_tts_cache_cleanup",
-        replace_existing=True,
-    )
-    scheduler.start()
-    logger.info(
-        "定时任务已启动：知识库采集=每日 03:00；TTS 缓存清理=每月 1 日 04:00（其余时间可调用接口手工清理）"
-    )
+    _guard_secret_key()
+    _warn_default_passwords()
+    if settings.scheduler_mode == "external":
+        # 多实例部署：调度交给独立 worker.py，避免 N 个实例重复执行
+        logger.info("SCHEDULER_MODE=external：本实例不启动进程内定时任务（由 backend/worker.py 负责）")
+    else:
+        # 任务外层加"单跑锁"：即使误起了多实例，同一时刻也只有一个实例真正执行
+        scheduler.add_job(
+            lambda: run_with_lock("daily_crawl", run_crawl, 3600),
+            "cron",
+            hour=3,
+            minute=0,
+            id="daily_crawl",
+            replace_existing=True,
+        )
+        # TTS 缓存：每月 1 日 04:00 自动清理一次（其余时间手工清理，见 POST /api/tts/cache/cleanup）
+        scheduler.add_job(
+            lambda: run_with_lock("tts_cleanup", _cleanup_tts_cache, 1800),
+            "cron",
+            day=1,
+            hour=4,
+            minute=0,
+            id="monthly_tts_cache_cleanup",
+            replace_existing=True,
+        )
+        scheduler.start()
+        logger.info(
+            "定时任务已启动：知识库采集=每日 03:00；TTS 缓存清理=每月 1 日 04:00（其余时间可调用接口手工清理）"
+        )
     try:
         yield
     finally:
-        scheduler.shutdown(wait=False)
-        logger.info("定时任务已停止")
+        if settings.scheduler_mode != "external":
+            scheduler.shutdown(wait=False)
+            logger.info("定时任务已停止")
 
 
 app = FastAPI(
@@ -88,6 +138,22 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# 中间件顺序（Starlette：后添加者更外层，即先执行）
+# 期望自外向内：CORS → 请求 ID/访问日志 → 安全响应头 → 后台写操作审计 → 限流
+if settings.rate_limit_enabled:
+    app.add_middleware(
+        RateLimitMiddleware,
+        limits={
+            BUCKET_LOGIN: settings.rate_limit_login_per_min,
+            BUCKET_EXPENSIVE: settings.rate_limit_expensive_per_min,
+            BUCKET_API: settings.rate_limit_api_per_min,
+        },
+    )
+app.add_middleware(AuditLogMiddleware)
+if settings.security_headers_enabled:
+    app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RequestContextMiddleware)
+# CORS 放最外层：预检请求先被处理，且不受限流影响
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

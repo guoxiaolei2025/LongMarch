@@ -184,6 +184,11 @@ export function fetchBattle(nodeId: number, lang: string): Promise<BattleDetail>
   return get<BattleDetail>(`/api/battle/${nodeId}?lang=${lang}`)
 }
 
+/** 按战斗主键取详情：用于非路线战例（红二/红四/红二十五军等，地图上没有点位） */
+export function fetchBattleById(battleId: number, lang: string): Promise<BattleDetail> {
+  return get<BattleDetail>(`/api/battle/by-id/${battleId}?lang=${lang}`)
+}
+
 export function fetchBattleMovies(nodeId: number): Promise<{ node_id: number; movies: BattleMovie[] }> {
   return get(`/api/battle/${nodeId}/movies`)
 }

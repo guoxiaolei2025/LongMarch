@@ -30,6 +30,18 @@ export default defineConfig({
       },
     },
   },
+  // 生产构建：按依赖分组拆包，避免单一 1.3MB 主包（three/drei 单独成块，便于长缓存）
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three'],
+          r3f: ['@react-three/fiber', '@react-three/drei'],
+          react: ['react', 'react-dom'],
+        },
+      },
+    },
+  },
   // 说明：/videos 与 /subtitles 由前端自身提供（frontend/public 下），
   // 生产部署时需把 /api 与 /static 反向代理到后端，其余静态资源由 Web 服务器/Nginx 直接返回。
 })

@@ -25,7 +25,7 @@ When the Long March set out, Cai Chang was assigned to the Central Work Corps an
 - [Battle of the Xiang River](../battles/xiangjiang-battle.en.md) (she marched with the Second Field Column of the Military Commission and did not take on front-line combat duties)
 - [Crossing the Chishui River Four Times](../battles/chishui-crossing.en.md)
 - [Skillfully Crossing the Jinsha River](../battles/jinsha-crossing.en.md)
-- Note: her entry into Liping, Guizhou with the Central Red Army and her later work in the central organs' echelon have no corresponding separate pages in this knowledge base yet.
+- Note: her entry into Liping, Guizhou is covered by the [Liping Conference](../events/liping-conference.en.md) page; her later work in the central organs' echelon has no separate page in this knowledge base yet.
 
 ## Historical Evaluation
 

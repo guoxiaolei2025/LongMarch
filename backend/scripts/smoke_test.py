@@ -16,13 +16,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from typing import Any
 
 import httpx
 
-ADMIN_USER = "admin"
-ADMIN_PASS = "Admin@123456"
+# 种子账号口令（P0 已从弱口令改为强口令；可用环境变量覆盖，便于 CI/不同环境）
+ADMIN_USER = os.getenv("SMOKE_ADMIN_USER", "admin")
+ADMIN_PASS = os.getenv("SMOKE_ADMIN_PASS", "Lm@Admin#2026")
+TEACHER_USER = os.getenv("SMOKE_TEACHER_USER", "teacher")
+TEACHER_PASS = os.getenv("SMOKE_TEACHER_PASS", "Lm@Teach#2026")
+LEARNER_USER = os.getenv("SMOKE_LEARNER_USER", "learner")
+LEARNER_PASS = os.getenv("SMOKE_LEARNER_PASS", "Lm@Learn#2026")
 
 results: list[tuple[str, str, str]] = []
 
@@ -192,7 +198,7 @@ def main() -> int:
         # ---------- 认证：研学学习者测试账号（种子数据，保留不删除） ----------
         learner = check_json(
             client, "POST /api/auth/login (learner)", "POST", "/api/auth/login",
-            json={"username": "learner", "password": "Learner@123456"},
+            json={"username": LEARNER_USER, "password": LEARNER_PASS},
         ) or {}
         record(
             "learner 为研学学习者角色",

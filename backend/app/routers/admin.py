@@ -30,6 +30,8 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.uploads import validate_upload
+from app.services.storage import StorageError, save_bytes
 from app.core.security import (
     ROLE_ADMIN,
     ROLE_LEARNER,
@@ -1804,20 +1806,27 @@ def upload_asset(
 
     filename = Path(payload.filename.strip()).name
     ext = Path(filename).suffix.lower().lstrip(".") or "bin"
+    # 内容校验：扩展名白名单 + 文件头魔数 + 图片尺寸上限（详见 app/core/uploads.py）
+    problem = validate_upload(ext, content)
+    if problem:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
     asset_type = payload.asset_type if payload.asset_type is not None else EXT_ASSET_TYPE.get(ext, 1)
     if asset_type not in (1, 2, 3):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="素材类型取值非法（1图片 2音频 3视频）"
         )
 
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{uuid.uuid4().hex}.{ext}"
-    (UPLOAD_DIR / stored_name).write_bytes(content)
+    # 存储后端抽象：local 落盘 static/uploads；oss 走对象存储（多实例共享，P1-11）
+    try:
+        saved = save_bytes(filename or f"upload.{ext}", content, subdir="uploads")
+    except StorageError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    stored_url: str = saved["url"]
 
     asset = ResourceAsset(
         asset_type=asset_type,
-        asset_url=f"/static/uploads/{stored_name}",
-        asset_name=payload.asset_name or filename or stored_name,
+        asset_url=stored_url,
+        asset_name=payload.asset_name or filename or Path(stored_url).name,
         name_zh=payload.name_zh,
         name_en=payload.name_en,
         desc_zh=payload.desc_zh,

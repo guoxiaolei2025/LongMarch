@@ -12,7 +12,20 @@ class LongMarchBattle(Base, FullTimestampMixin):
     __tablename__ = "long_march_battle"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    node_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("long_march_node.id"), nullable=False, unique=True)
+    # 关联点位：路线战斗必填；非路线战例（红二/红四/红二十五军等）为空
+    node_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("long_march_node.id"),
+        nullable=True,
+        unique=True,
+        comment="关联点位ID（非路线战例为空）",
+    )
+    battle_name_zh: Mapped[str | None] = mapped_column(
+        String(128), comment="战例名称（中文，非路线战例用）"
+    )
+    battle_name_en: Mapped[str | None] = mapped_column(
+        String(128), comment="战例名称（英文）"
+    )
     enemy_troop_num: Mapped[str | None] = mapped_column(String(128), comment="敌方人数")
     our_troop_num: Mapped[str | None] = mapped_column(String(128), comment="我方人数")
     enemy_equipment: Mapped[str | None] = mapped_column(Text, comment="敌方装备情况")

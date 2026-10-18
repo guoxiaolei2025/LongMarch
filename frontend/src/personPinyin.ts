@@ -1,6 +1,6 @@
-// 人物拼音索引（由知识库人物页 slug + 人工核对声母表生成）
-// 用途：人物专题搜索（支持拼音全拼 / 声母缩写 / 中英文姓名）与默认拼音排序
-// 维护：新增人物页后，用 backend 脚本重新生成本文件（slug 即标准拼音；声母缩写需人工补一行）
+// 人物拼音索引（**由 backend/scripts/gen_person_pinyin.py 自动生成，请勿手改**）
+// 拼音串来自知识库人物页 slug；声母缩写来自 backend/knowledge-base/person_initials.json
+// 用途：人物专题搜索（拼音全拼 / 声母缩写 / 中英文姓名）与默认拼音排序
 
 export const PERSON_PINYIN: Record<string, string> = {
   'Bo Gu (Qin Bangxian)': 'bo-gu',

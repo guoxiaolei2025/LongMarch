@@ -137,6 +137,25 @@ button, .tap-target, [role="button"] { -webkit-tap-highlight-color: rgba(255, 25
   padding: 40px; text-align: center; color: #ffb4b4;
 }
 
+/* 全局错误边界（main.tsx 包裹 App） */
+.error-boundary {
+  min-height: 60vh; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px; padding: 40px 20px; text-align: center;
+  color: #e8eef7;
+}
+.error-boundary h2 { font-size: 20px; margin: 0; }
+.error-boundary-msg {
+  max-width: 640px; color: #ffb4b4; font-size: 13px; word-break: break-word;
+  font-family: Consolas, monospace;
+}
+.error-boundary-actions { display: flex; gap: 10px; }
+
+/* 地图懒加载占位 */
+.map-loading {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; color: #7fa3cc; font-size: 13px;
+}
+
 /* 点位标签 */
 .node-label {
   color: #fff; font-size: 11px; white-space: nowrap; font-weight: 500;

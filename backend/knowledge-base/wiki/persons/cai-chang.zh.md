@@ -25,7 +25,7 @@ audit_status: approved
 - [湘江战役](../battles/xiangjiang-battle.zh.md)（随军委第二野战纵队行动，未承担一线作战任务）
 - [四渡赤水](../battles/chishui-crossing.zh.md)
 - [巧渡金沙江](../battles/jinsha-crossing.zh.md)
-- 说明：随中央红军进入贵州黎平、其后在中央机关梯队工作等，本知识库暂无对应独立页面。
+- 说明：随中央红军进入贵州黎平（见 [黎平会议](../events/liping-conference.zh.md)）、其后在中央机关梯队工作等。
 
 ## 历史评价
 

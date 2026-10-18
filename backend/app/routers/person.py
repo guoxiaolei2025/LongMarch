@@ -248,11 +248,18 @@ def get_person_detail(
     ).scalar_one_or_none()
 
     # 关联战斗（人物详情 → 战斗跳转入口）
+    # 非路线战例（node_id 为空）没有点位名，回退到战例自带名称
     related = db.execute(
-        select(LongMarchBattle.id, LongMarchBattle.node_id, LongMarchNodeLang.node_name)
+        select(
+            LongMarchBattle.id,
+            LongMarchBattle.node_id,
+            LongMarchBattle.battle_name_zh,
+            LongMarchBattle.battle_name_en,
+            LongMarchNodeLang.node_name,
+        )
         .join(LongMarchPersonBattleRel, LongMarchPersonBattleRel.battle_id == LongMarchBattle.id)
-        .join(LongMarchNode, LongMarchNode.id == LongMarchBattle.node_id)
-        .join(
+        .outerjoin(LongMarchNode, LongMarchNode.id == LongMarchBattle.node_id)
+        .outerjoin(
             LongMarchNodeLang,
             (LongMarchNodeLang.node_id == LongMarchNode.id)
             & (LongMarchNodeLang.lang_code == lang),
@@ -262,8 +269,13 @@ def get_person_detail(
             LongMarchPersonBattleRel.is_deleted == 0,
             LongMarchBattle.is_deleted == 0,
         )
-        .order_by(LongMarchNode.node_sort)
+        .order_by(func.coalesce(LongMarchNode.node_sort, 9999), LongMarchBattle.id)
     ).all()
+
+    battles = []
+    for bid, node_id, name_zh, name_en, node_name in related:
+        own = name_en if (lang == "en-US" and name_en) else name_zh
+        battles.append({"id": bid, "node_id": node_id, "name": node_name or own})
 
     return ok(
         {
@@ -277,9 +289,6 @@ def get_person_detail(
             "life_brief": detail.life_brief if detail else None,
             "march_story": detail.march_story if detail else None,
             "history_evaluation": detail.history_evaluation if detail else None,
-            "battles": [
-                {"id": bid, "node_id": node_id, "name": node_name}
-                for bid, node_id, node_name in related
-            ],
+            "battles": battles,
         }
     )

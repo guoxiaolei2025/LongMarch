@@ -3,9 +3,10 @@ type: source
 id: party-history
 title: 党史公开资料（来源摘要）
 lang: zh-CN
+lang_alt: wiki/sources/party-history.en.md
 tags: [来源, 党史, 权威资料]
 sources: []
-updated: 2026-10-05
+updated: 2026-10-18
 audit_status: approved
 ---
 

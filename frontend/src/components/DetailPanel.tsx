@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { JSX } from 'react'
 import type { BattleDetail, BattleImage, BattleMovie, MapNode, Poem } from '../types'
-import { fetchBattle, fetchBattleImages, fetchBattleMovies, generatePoemAudio } from '../api'
+import { fetchBattle, fetchBattleById, fetchBattleImages, fetchBattleMovies, generatePoemAudio } from '../api'
 import { voiceTypeFor, type VoiceGender } from '../prefs'
 import RouteSchematic from './RouteSchematic'
 import '../person.css'
@@ -179,6 +179,8 @@ function Foldable({
 
 export default function DetailPanel({
   node,
+  battleId,
+  title,
   lang,
   onClose,
   battleVoice,
@@ -187,6 +189,10 @@ export default function DetailPanel({
   onOpenPerson,
 }: {
   node: MapNode
+  /** 非路线战例：按战斗主键加载（此时忽略 node 的战例数据，仅用于面板结构） */
+  battleId?: number
+  /** 面板标题覆盖（非路线战例使用战例名，而非点位名） */
+  title?: string
   lang: 'zh-CN' | 'en-US'
   onClose: () => void
   /** 战斗讲解音色（前台「声音设置 → 音色」，按场景设置） */
@@ -418,7 +424,9 @@ export default function DetailPanel({
 
     let alive = true
     setLoading(true)
-    fetchBattle(node.id, lang)
+    // 非路线战例没有点位：按 battleId 调 /api/battle/by-id
+    const loader = battleId ? fetchBattleById(battleId, lang) : fetchBattle(node.id, lang)
+    loader
       .then((data) => {
         if (!alive) return
         setDetail(data)
@@ -432,28 +440,30 @@ export default function DetailPanel({
         if (alive) setLoading(false)
       })
 
-    // 配图 / 影像独立接口（失败时保留 fetchBattle 内置数据）
-    fetchBattleImages(node.id)
-      .then((res) => {
-        if (alive && Array.isArray(res.images)) setImages(res.images as BattleImage[])
-      })
-      .catch(() => {
-        /* 忽略：已有内置配图兜底 */
-      })
-    fetchBattleMovies(node.id)
-      .then((res) => {
-        if (alive && Array.isArray(res.movies)) setMovies(res.movies)
-      })
-      .catch(() => {
-        /* 忽略：已有内置片段兜底 */
-      })
+    // 配图 / 影像独立接口（仅路线战斗有点位，非路线战例使用内置数据）
+    if (!battleId) {
+      fetchBattleImages(node.id)
+        .then((res) => {
+          if (alive && Array.isArray(res.images)) setImages(res.images as BattleImage[])
+        })
+        .catch(() => {
+          /* 忽略：已有内置配图兜底 */
+        })
+      fetchBattleMovies(node.id)
+        .then((res) => {
+          if (alive && Array.isArray(res.movies)) setMovies(res.movies)
+        })
+        .catch(() => {
+          /* 忽略：已有内置片段兜底 */
+        })
+    }
 
     return () => {
       alive = false
       stopAudio()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [node.id, node.node_type, lang, reloadTick])
+  }, [node.id, node.node_type, lang, reloadTick, battleId])
 
   // ---------------- 字幕模式 ----------------
   function applySubtitle(mode: SubMode) {
@@ -564,7 +574,7 @@ export default function DetailPanel({
   return (
     <div className="detail-panel lm-detail">
       <div className="detail-head lm-head">
-        <h2 className="lm-title">{node.name}</h2>
+        <h2 className="lm-title">{title || node.name}</h2>
         <button className="close-btn lm-close lm-tap" onClick={onClose} aria-label={t.close}>
           ✕ {t.close}
         </button>
@@ -699,7 +709,7 @@ export default function DetailPanel({
                 ))}
               </div>
             )}
-            <RouteSchematic node={node} lang={lang} />
+            {!battleId && <RouteSchematic node={node} lang={lang} />}
           </section>
 
           {poems.length > 0 && (

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import MapScene from './components/MapScene'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+// 地图场景（three + drei）体积最大，按需懒加载：首屏先出壳，再异步拉取 3D 场景
+const MapScene = lazy(() => import('./components/MapScene'))
 import DetailPanel from './components/DetailPanel'
 import PersonSidebar from './components/PersonSidebar'
 import SettingPanel from './components/SettingPanel'
@@ -47,6 +48,8 @@ export default function App() {
   const [lang, setLang] = useState<'zh-CN' | 'en-US'>('zh-CN')
   const [nodes, setNodes] = useState<MapNode[]>([])
   const [selected, setSelected] = useState<MapNode | null>(null)
+  /** 非路线战例（无地图点位）：人物页跳转时按 battle_id 打开详情 */
+  const [detachedBattle, setDetachedBattle] = useState<{ id: number; name: string } | null>(null)
   const [showPersons, setShowPersons] = useState(false)
   const [personFocus, setPersonFocus] = useState<number | undefined>(undefined)
   const [showSettings, setShowSettings] = useState(false)
@@ -157,6 +160,44 @@ export default function App() {
     bgmRef.current.play().catch(() => setBgmOn(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bgmOn])
+
+  // 全局弹层无障碍：Esc 关闭最上层弹窗；Tab/Shift+Tab 焦点陷阱限制在当前弹窗内
+  // （覆盖战斗详情、人物专题、声音设置、知识问答、答题、管理后台六类面板，无需逐组件改造）
+  useEffect(() => {
+    const PANELS = '.detail-panel, .person-sidebar, .setting-panel, .chat-panel, .exam-shell, .admin-console'
+    const FOCUSABLE =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    const visiblePanels = () =>
+      Array.from(document.querySelectorAll<HTMLElement>(PANELS)).filter((el) => el.offsetParent !== null)
+    const onKey = (e: KeyboardEvent) => {
+      const panels = visiblePanels()
+      if (!panels.length) return
+      const top = panels[panels.length - 1]
+      if (e.key === 'Escape') {
+        const btn = top.querySelector<HTMLElement>('.lm-close, .close-btn')
+        if (btn) {
+          e.preventDefault()
+          e.stopPropagation()
+          btn.click()
+        }
+        return
+      }
+      if (e.key !== 'Tab') return
+      const items = Array.from(top.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null)
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [])
 
   useEffect(() => {
     fetchNodes(lang)
@@ -378,13 +419,15 @@ export default function App() {
           </div>
         ) : (
           <>
-            <MapScene
-              nodes={nodes}
-              selectedId={selected?.id ?? null}
-              onSelect={handleSelect}
-              flyTarget={flyTarget}
-              lang={lang}
-            />
+            <Suspense fallback={<div className="map-loading">{t('地图加载中…', 'Loading map…')}</div>}>
+              <MapScene
+                nodes={nodes}
+                selectedId={selected?.id ?? null}
+                onSelect={handleSelect}
+                flyTarget={flyTarget}
+                lang={lang}
+              />
+            </Suspense>
             {/* 起点/终点标签已并入地图标签层（MapScene 自绘，恒显示）；
                 此前因 drei <Html> 的初始渲染竞态导致地图上偶发看不见，才退化为左下/右下角标，现已废弃 */}
           </>
@@ -430,6 +473,29 @@ export default function App() {
           onOpenPerson={(pid) => openPersons(pid)}
         />
       )}
+      {/* 非路线战例（如忠堡、独树镇）：地图上没有对应点位，按 battle_id 打开详情 */}
+      {detachedBattle && (
+        <DetailPanel
+          node={{
+            id: 0,
+            node_type: 2,
+            node_sort: 9999,
+            longitude: 0,
+            latitude: 0,
+            icon_key: null,
+            name: detachedBattle.name,
+            brief: null,
+          }}
+          battleId={detachedBattle.id}
+          title={detachedBattle.name}
+          lang={lang}
+          onClose={() => setDetachedBattle(null)}
+          battleVoice={battleVoice}
+          poemVoice={poemVoice}
+          narrateVolume={narrateVolume}
+          onOpenPerson={(pid) => openPersons(pid)}
+        />
+      )}
       {showPersons && (
         <PersonSidebar
           lang={lang}
@@ -439,10 +505,16 @@ export default function App() {
             setPersonFocus(undefined)
           }}
           initialPersonId={personFocus}
-          onOpenBattle={(nodeId) => {
-            const target = nodes.find((n) => n.id === nodeId)
-            if (target) handleSelect(target)
+          onOpenBattle={(battle) => {
             setShowPersons(false)
+            if (battle.node_id != null) {
+              const target = nodes.find((n) => n.id === battle.node_id)
+              if (target) handleSelect(target)
+              return
+            }
+            // 非路线战例：地图上没有点位，直接按 battle_id 打开详情
+            setSelected(null)
+            setDetachedBattle({ id: battle.id, name: battle.name || `战斗 ${battle.id}` })
           }}
         />
       )}
