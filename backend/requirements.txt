@@ -22,7 +22,9 @@ beautifulsoup4==4.15.0
 APScheduler==3.11.3
 
 # 语音合成（tts.py：中文/英文多音色 edge-tts）
-edge-tts==7.2.8
+# 注意：7.2.8 及更早版本会被微软服务端拒绝（WebSocket 握手 403 Invalid response status），
+#       请勿降级；如遇 403 优先升级本依赖。
+edge-tts==7.3.1
 
 # 工具/测试（KB 脚本 YAML 校验、backend/tests 使用）
 PyYAML==6.0.3

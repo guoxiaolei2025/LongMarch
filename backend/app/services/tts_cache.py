@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import time
 from pathlib import Path
@@ -19,6 +20,8 @@ from pathlib import Path
 import edge_tts
 
 from app.config import settings
+
+logger = logging.getLogger("longmarch.tts")
 
 # 本地音频缓存目录（长期复用）：backend/static/audio
 AUDIO_CACHE_DIR = Path(__file__).resolve().parent.parent.parent / "static" / "audio"
@@ -75,6 +78,25 @@ def touch_access(path: Path) -> None:
         pass
 
 
+def _friendly_error(exc: BaseException) -> RuntimeError:
+    """把 edge-tts 的典型故障翻译成可操作的中文提示。
+
+    原始异常不丢弃：写进日志（``logger.exception``）并作为 ``__cause__`` 保留。
+    """
+    msg = f"{type(exc).__name__}: {exc}"
+    if "403" in msg or "WSServerHandshakeError" in msg:
+        # 最常见：微软 Edge 朗读服务拒绝旧版鉴权参数（历史上多次随服务端变更出现）
+        return RuntimeError(
+            "语音服务鉴权被拒绝（HTTP 403）：edge-tts 版本过旧或出口 IP 被微软风控拦截。"
+            "请先升级依赖（pip install -U edge-tts）后重启后端；升级无效时请更换网络出口。"
+        )
+    if "Timeout" in msg or "Cannot connect" in msg or "Name or service not known" in msg:
+        return RuntimeError(
+            f"语音服务连接失败（{msg.splitlines()[0]}）：请检查本机能否访问 speech.platform.bing.com:443"
+        )
+    return RuntimeError(f"语音合成失败：{msg}")
+
+
 async def synth_to_cache(
     text: str,
     voice_type: str = "narrator",
@@ -102,11 +124,24 @@ async def synth_to_cache(
     # 先写同目录临时文件，成功后原子替换，避免半截文件被当作有效缓存
     tmp = AUDIO_CACHE_DIR / f".{fname}.{os.getpid()}.tmp"
     try:
-        with open(tmp, "wb") as fp:
-            async for chunk in communicate.stream():
-                if chunk["type"] == "audio":
-                    fp.write(chunk["data"])
+        try:
+            with open(tmp, "wb") as fp:
+                async for chunk in communicate.stream():
+                    if chunk["type"] == "audio":
+                        fp.write(chunk["data"])
+        except Exception as exc:
+            # 完整堆栈（含 edge-tts 原始异常）落日志，再把典型故障翻译成可操作提示抛给上层
+            logger.exception(
+                "edge-tts 合成失败：voice=%s lang=%s 文本长度=%d 缓存文件=%s",
+                voice,
+                lang,
+                len(text),
+                fname,
+            )
+            raise _friendly_error(exc) from exc
+
         if tmp.stat().st_size == 0:
+            logger.error("edge-tts 合成结果为空：voice=%s lang=%s 文本长度=%d", voice, lang, len(text))
             raise RuntimeError("TTS 合成结果为空")
         os.replace(tmp, fpath)
     finally:

@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import DEFAULT_DEV_SECRET, settings
 from app.core.audit import AuditLogMiddleware
 from app.core.http_guard import RequestContextMiddleware, SecurityHeadersMiddleware
+from app.core.logging_setup import setup_logging
 from app.core.rate_limit import BUCKET_API, BUCKET_EXPENSIVE, BUCKET_LOGIN, RateLimitMiddleware
 from app.routers import (
     admin,
@@ -40,7 +41,10 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
+# 控制台之外再落一份到 backend/logs/uvicorn.err.log（按大小轮转），便于事后排查
+LOG_FILE = setup_logging()
 logger = logging.getLogger("longmarch")
+logger.info("日志文件：%s", LOG_FILE)
 
 # 静态资源目录（TTS 音频缓存、后台后台上传素材）
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"

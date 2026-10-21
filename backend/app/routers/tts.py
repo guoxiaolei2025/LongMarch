@@ -1,7 +1,8 @@
 """TTS 语音合成路由（/api/tts）：在线合成 + 缓存管理。
 
 音色映射、缓存键、落盘与 LRU 清理全部复用 ``app.services.tts_cache``：
-- ``POST /speak``：文本合成（命中缓存返回文件并标注 ``X-Audio-Cache: hit``）；
+- ``POST /speak``：文本合成（命中缓存返回文件并标注 ``X-Audio-Cache: hit``；合成失败统一 503，
+  详细堆栈见日志 ``longmarch.tts``，落盘于 ``backend/logs/uvicorn.err.log``）；
 - ``GET  /cache/stats``：缓存统计（管理员/讲师）；
 - ``POST /cache/cleanup``：按 LRU 清理（仅管理员）。
 
@@ -11,7 +12,7 @@ poem=GuyNeural 三档音色，前端切英文后讲解与诗词均可正常合�
 
 import io
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
@@ -57,7 +58,10 @@ async def speak(req: TTSRequest):
         return FileResponse(fpath, media_type="audio/mpeg", headers={"X-Audio-Cache": "hit"})
 
     # 未命中：走统一合成服务（原子落盘，避免并发生成半截文件）
-    fname, _hit = await synth_to_cache(text, voice_type=req.voice_type, lang=req.lang)
+    try:
+        fname, _hit = await synth_to_cache(text, voice_type=req.voice_type, lang=req.lang)
+    except Exception as exc:  # 统一 503，与 battle 路由一致；原因见日志 longmarch.tts
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     data = (AUDIO_CACHE_DIR / fname).read_bytes()
 
     return StreamingResponse(
