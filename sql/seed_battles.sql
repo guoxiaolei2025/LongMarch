@@ -145,8 +145,46 @@ INSERT INTO long_march_poem (battle_id, lang_code, poem_title, poem_content, poe
 (NULL, 'en-US', 'The Long March',
  'The Red Army fears not the trials of the Long March,\nHolding light ten thousand crags and torrents.\nThe Five Ridges wind like gentle ripples,\nAnd the majestic Wumeng roll by, globules of clay.\nWarm the steep cliffs lapped by the Golden Sand\'s waves,\nCold the iron chains spanning the Dadu River.\nGlad the snow of Minshan\'s thousand li,\nAnd the three armies march on with shining faces.',
  'Written by Mao Zedong in October 1935 before the Red Army reached northern Shaanxi, summing up the trials and victory of the Long March.',
+ NULL, 1),
+-- 六盘山：非路线战例由 import_kb_battles.py 创建，故用子查询取 battle_id（不存在则为 NULL）
+((SELECT id FROM long_march_battle WHERE battle_name_zh LIKE '六盘山%' LIMIT 1), 'zh-CN', '清平乐·六盘山',
+ '天高云淡，望断南飞雁。\n不到长城非好汉，屈指行程二万。\n六盘山上高峰，红旗漫卷西风。\n今日长缨在手，何时缚住苍龙？',
+ '1935 年 10 月 7 日红军翻越长征途中最后一座高山六盘山后，毛泽东作此词。"不到长城非好汉"为全词名句，抒发北上抗日的坚定意志；"苍龙"一般解为日本帝国主义（一说指国民党反动派）。',
+ NULL, 1),
+((SELECT id FROM long_march_battle WHERE battle_name_zh LIKE '六盘山%' LIMIT 1), 'en-US', 'Tune: Qingping Yue - Mount Liupan',
+ 'The sky is high, the clouds are pale;\nI watch the wild geese fly south till they vanish from sight.\nHe who has never been to the Great Wall is no true man;\nCounting on my fingers, I have marched twenty thousand li.\nOn the high peaks of Mount Liupan,\nRed flags flutter in the west wind.\nToday the long cord is in our hands --\nWhen shall we bind the grey dragon?',
+ 'Written after the Red Army crossed Mount Liupan, the last great mountain of the Long March, on 7 October 1935. English version translated by this project.',
+ NULL, 1),
+-- 十六字令三首（长征途中，无特定战斗）
+(NULL, 'zh-CN', '十六字令三首',
+ '山，快马加鞭未下鞍。惊回首，离天三尺三。\n山，倒海翻江卷巨澜。奔腾急，万马战犹酣。\n山，刺破青天锷未残。天欲堕，赖以拄其间。',
+ '1934—1935 年长征途中作，三首同调，分写山的峻拔、山势的磅礴与山的擎天之姿，借山写红军不畏艰险的气概。',
+ NULL, 1),
+(NULL, 'en-US', 'Three Poems of Sixteen Characters',
+ 'Mountains! I whip my swift horse, glued to my saddle; I turn my head, startled -- the sky is only three foot three away.\nMountains! Like great waves seething, overwhelming the sea; like ten thousand horses in a furious race.\nMountains! Piercing the blue heaven, their summits not blunted; if the sky falls, they will hold it up.',
+ 'Written during the Long March (1934-1935); the three short lyrics describe the steepness, the surging mass and the heaven-propping posture of the mountains. English version translated by this project.',
+ NULL, 1),
+-- 念奴娇·昆仑（1935-10，无特定战斗）
+(NULL, 'zh-CN', '念奴娇·昆仑',
+ '横空出世，莽昆仑，阅尽人间春色。\n飞起玉龙三百万，搅得周天寒彻。\n夏日消溶，江河横溢，人或为鱼鳖。\n千秋功罪，谁人曾与评说？\n而今我谓昆仑：不要这高，不要这多雪。\n安得倚天抽宝剑，把汝裁为三截？\n一截遗欧，一截赠美，一截还东国。\n太平世界，环球同此凉热。',
+ '1935 年 10 月作于长征途中，以昆仑积雪与江河泛滥起兴，抒发改造旧世界、「环球同此凉热」的理想。',
+ NULL, 1),
+(NULL, 'en-US', 'Tune: Nian Nu Jiao - Kunlun',
+ 'Born out of the void, wild Kunlun, you have seen all the spring of the world.\nThree million jade dragons take flight, churning the whole heaven cold.\nIn summer your melting snows swell the rivers, and men may turn to fish and turtles.\nWho has ever judged your merits and crimes through the ages?\nNow I say to Kunlun: not so high, not so much snow!\nCould I draw the sword that leans on heaven and cut you into three?\nOne part to Europe, one to America, one returned to the East --\na world at peace, sharing the same warmth and cold.',
+ 'Written in October 1935 during the Long March; it voices the ideal of remaking the old world and sharing "the same warmth and cold" across the globe. English version translated by this project.',
+ NULL, 1),
+-- 六言诗·给彭德怀同志（1935-10 吴起镇，关联「切尾巴」战役）
+((SELECT id FROM long_march_battle WHERE battle_name_zh LIKE '吴起镇%' LIMIT 1), 'zh-CN', '六言诗·给彭德怀同志',
+ '山高路远坑深，大军纵横驰奔。\n谁敢横刀立马？唯我彭大将军。',
+ '1935 年 10 月中央红军到达陕北吴起镇后，彭德怀指挥部队击退追击的国民党军骑兵，毛泽东作此诗相赠，末句「唯我彭大将军」广为传诵。',
+ NULL, 1),
+((SELECT id FROM long_march_battle WHERE battle_name_zh LIKE '吴起镇%' LIMIT 1), 'en-US', 'Six-Character Poem: To Comrade Peng Dehuai',
+ 'High the mountains, long the roads, deep the pits;\nthe great army gallops across the land.\nWho dares rein in his horse with sword drawn?\nOnly our great General Peng.',
+ 'In October 1935, after the Central Red Army reached Wuqi Town in northern Shaanxi and Peng Dehuai commanded the troops to beat back the pursuing Kuomintang cavalry, Mao Zedong wrote this poem for him. English version translated by this project.',
  NULL, 1);
 
 -- ============================================================
--- 战斗史料填充完成：7 场战斗 + 14 条双语详情 + 4 条诗词（含英文版）。
+-- 战斗史料填充完成：7 场战斗 + 14 条双语详情 + 12 条诗词（6 首，中英各一）。
+-- 注：非路线战例（六盘山战斗、吴起镇会师与"切尾巴"战役等）由 import_kb_battles.py 创建，
+--     故相关诗词的 battle_id 用子查询解析；若尚未导入，则为 NULL。
 -- ============================================================

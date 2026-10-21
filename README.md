@@ -37,7 +37,7 @@ LongMarch/
 │   │   ├── schemas/              # 响应包装 ok() 与入参模型
 │   │   └── services/             # crawler / knowledge_wiki / kb_review / kb_lint / llm / tts_cache /
 │   │                             # storage（local+OSS）/ exam_service / task_lock（任务单跑锁）
-│   ├── knowledge-base/           # llm-wiki 知识库（wiki 212 页 + raw 101 份）
+│   ├── knowledge-base/           # llm-wiki 知识库（wiki 286 页 + raw 101 份）
 │   │   ├── SCHEMA.md             # LLM 维护知识库的行为准则
 │   │   ├── raw/                  # 原始史料（events / battles / persons / ingest，只读）
 │   │   ├── wiki/                 # 结构化页面（battles / persons / events / concepts / sources，审核后生效）
@@ -158,7 +158,7 @@ npm run dev -- --port 5173
 | 知识问答（DeepSeek） | ✅ | 读 index → 定位页面 → 钻取作答，返回引用页面路径；**默认只引用 `wiki/` 权威层**（`KB_CITATION_SCOPE` 可切换为含 `raw/` 原始素材，并显式标注「未经审核」） |
 | 知识库审核 diff 流程 | ✅ | LLM 生成页面先入待审区，人工审 diff 通过后合入 wiki 并同步 index/log（索引按类型/语言分区插入） |
 | 史实校验 Lint | ✅ | 8 类结构检查 + LLM 跨页矛盾分析，报告落盘；当前 0 error / 0 warning |
-| 知识库治理工具链 | ✅ | `kb_audit`（体检）/`kb_ingest_batch`（批量摄取+审核）/`kb_translate`（中英双语）/`kb_reindex`（索引重建）/`kb_xref`（关联引用治理）/`kb_retrieval_check`（检索自检）/`gen_exam_questions`（依知识库出题）/`import_kb_persons`（人物页入库）/`import_kb_battles`（战例页入库）/`gen_person_pinyin`/`kb_lint_baseline`/`kb_archive_ingest`；当前 **212 页**（zh 106 / en 106，全部 approved） |
+| 知识库治理工具链 | ✅ | `kb_audit`（体检）/`kb_ingest_batch`（批量摄取+审核）/`kb_translate`（中英双语）/`kb_reindex`（索引重建）/`kb_xref`（关联引用治理）/`kb_retrieval_check`（检索自检）/`gen_exam_questions`（依知识库出题）/`import_kb_persons`（人物页入库）/`import_kb_battles`（战例页入库）/`gen_person_pinyin`/`kb_lint_baseline`/`kb_archive_ingest`；当前 **286 页**（zh 143 / en 143，全部 approved；battle 32 / event 33 / person 65 / concept 7 / source 6） |
 | 用户权限 / 管理后台 | ✅ | 三角色账号体系 + JWT；后台 A01~A09（节点/人物/题库/素材/知识库/统计/设置） |
 | 中英双语切换 | ✅ | UI、点位、史料、人物、诗词、题目、证书全量双语；角色/权限标签按语言显示（管理员 ↔ Administrator） |
 | 移动端适配 | ✅ | 响应式断点、汉堡菜单、44px 触控可达、安全区、禁横向滚动、资源懒加载 |
@@ -203,7 +203,7 @@ powershell -ExecutionPolicy Bypass -File backend\scripts\register_daily_crawl.ps
 - 采集源限定为 `docs/知识库素材来源清单.md` 中评估通过的权威公开站点，请求间隔 ≥0.5s。
 - 知识库非 git 仓库，diff/回滚使用文件系统快照 + `difflib` 实现。
 - 命令行工具（`backend/scripts/`）：`kb_audit.py` 体检、`kb_ingest_batch.py` 批量摄取/审核、`kb_translate.py` 中英双语补全、`kb_reindex.py` 索引重建、`kb_xref.py` 关联引用治理、`kb_retrieval_check.py` 检索自检（不调用 LLM）、`gen_exam_questions.py` 依知识库出题、`import_kb_persons.py` 人物页入库、`smoke_test.py` 端到端冒烟、`crawl_once.py` 手动采集。
-- 例行维护、体检项、已知史料分歧与 RAW 消化进度见 **[知识库治理说明](docs/红军长征足迹数字展系统-知识库治理说明.md)**（当前：wiki **212 页**全部 approved、结构问题 0、Lint 0 告警、raw 82 份已消化 69 份）。
+- 例行维护、体检项、已知史料分歧与 RAW 消化进度见 **[知识库治理说明](docs/红军长征足迹数字展系统-知识库治理说明.md)**（当前：wiki **286 页**全部 approved、结构问题 0、Lint 0 告警、raw 82 份已消化 69 份）。
 
 ## 环境变量（backend/.env）
 

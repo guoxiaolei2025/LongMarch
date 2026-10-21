@@ -29,7 +29,26 @@ The Central Red Army (the First Front Army of the Red Army) set out in October 1
 
 ## Turning Point and Final Destination
 - [Zunyi Conference](zunyi-conference.en.md): In January 1935, it established the correct leadership with Mao Zedong as the chief representative, and was a life-and-death turning point in the Party's history.
-- [Battle of Wuqi Town (the Central Red Army settling in northern Shaanxi)](../battles/wuqizhen-battle.en.md): In October 1935, the Central Red Army reached Wuqi Town and defeated the pursuing enemy, bringing the Long March to a victorious end.
+- [Battle of Wuqi Town (the Central Red Army settling in northern Shaanxi)](../battles/wuqizhen-battle.en.md): In October 1935, the Central Red Army reached Wuqi Town and defeated the pursuing enemy, **bringing the Central Red Army's (First Front Army's) Long March to a victorious end**; the Long March as a whole ended victoriously in October 1936, after the meeting of the three main forces ([Huining Meeting](../events/huining-meeting.en.md) / [Jiangtaibao Meeting](../events/jiangtaibao-meeting.en.md)).
+
+## Other Key Milestones
+- [Breaking Through the First Three Blockade Lines](../battles/blockade-lines-battle.en.md): October–November 1934; after three blockade lines were broken, the Battle of the Xiang River followed.
+- [Forcing the Dadu River](../battles/dadu-river-crossing.en.md): In May 1935, 17 heroes forced the Dadu River at Anshunchang, opening the route north.
+- [Yi-Hai Alliance](../events/yihai-alliance.en.md): In May 1935, Liu Bocheng swore a blood oath with the Yi chieftain Xiaoyedan, and the Red Army passed safely through the Yi region.
+- [Crossing the Jiajin Mountain](../events/jiajin-mountain.en.md): In June 1935, the army crossed the first great snow mountain of the Long March.
+- [Maogong Meeting](../events/maogong-meeting.en.md): In June 1935, the First and Fourth Front Armies met at Maogong.
+- [Lianghekou Conference](../events/lianghekou-conference.en.md): On June 26, 1935, it decided to move north and establish the Sichuan-Shaanxi-Gansu base area.
+- [Crossing the Grassland](../events/grassland-crossing.en.md): In August 1935, the army crossed the Songpan grassland with severe non-combat losses.
+- [Yongping Meeting](../events/yongping-meeting.en.md): In September 1935, the 25th Army met the northern Shaanxi Red Army and they were reorganized into the 15th Army Corps.
+- [Battle of Zhiluozhen](../battles/zhiluozhen-battle.en.md): In November 1935, the "foundation-laying" battle for the Central Committee to base itself in the northwest.
+- [Wayaobao Conference](../events/wayaobao-conference.en.md): In December 1935, it established the strategy of the anti-Japanese national united front.
+- [Ganzi Meeting](../events/ganzi-meeting.en.md): In July 1936, the Second and Fourth Front Armies met at Ganzi and moved north together.
+- [Huining Meeting](../events/huining-meeting.en.md): In October 1936, the First and Fourth Front Armies met at Huining, Gansu.
+- [Jiangtaibao Meeting](../events/jiangtaibao-meeting.en.md): On October 22, 1936, the Second and First Front Armies met, bringing the Long March to a victorious end.
+- [Battle of Shanchengbao](../battles/shanchengbao-battle.en.md): In November 1936, the last battle of the Long March.
+- [Western Route Army](../events/western-route-army.en.md): October 1936 – March 1937; the hard campaign of part of the Fourth Front Army after crossing the Yellow River.
+- [Northward Advance Detachment](../events/northward-advance-detachment.en.md): July 1934, a strategic diversion on the eve of the Long March.
+- [Westward March of the Sixth Army Corps](../events/sixth-corps-westward.en.md): August–October 1934, a vanguard reconnaissance for the Central Red Army's Long March.
 
 ## Main Figures
 - [Mao Zedong](../persons/mao-zedong.en.md)
