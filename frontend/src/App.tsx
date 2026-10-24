@@ -61,7 +61,10 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(false)
   const [error, setError] = useState('')
   const [flyTarget, setFlyTarget] = useState<[number, number, number] | null>(null)
-  const [bgmOn, setBgmOn] = useState(false)
+  // 背景音乐：**默认开启**（系统启动/进入即尝试播放），用户可在「声音设置」中关闭。
+  // 开关不持久化：每次进入都回到"开启"，符合展馆"开馆即有背景音乐"的要求；
+  // 浏览器自动播放策略由下面的 effect 用"首次手势补播"兜底。
+  const [bgmOn, setBgmOn] = useState(true)
   // 页脚（史料来源）可向下收起：收起后仅保留底部「▲ 史料来源」把手，点击展开
   const [footerCollapsed, setFooterCollapsed] = useState(false)
   // 音频偏好（背景音乐音量 / 讲解音量 / 三种场景音色）从 localStorage 恢复，调整后自动保存
@@ -111,7 +114,7 @@ export default function App() {
 
   // 音频偏好持久化：仅在用户主动调整时写入 localStorage（挂载时不写）
   // 这样"默认值"不会被固化进存储——后续若调整默认值，从未改过设置的用户能直接受益。
-  // 背景音乐开关不持久化：自动播放策略要求首次播放必须由用户手势触发。
+  // 背景音乐开关不持久化：每次进入默认开启（展馆要求），关闭仅在本次会话内生效。
   const updateBgmVolume = (v: number) => {
     setBgmVolume(v)
     saveAudioPrefs({ bgmVolume: v })
@@ -134,6 +137,7 @@ export default function App() {
     }
   }
   const resetAudioPrefs = () => {
+    setBgmOn(true) // 恢复默认：背景音乐重新开启
     setBgmVolume(DEFAULT_AUDIO_PREFS.bgmVolume)
     setNarrateVolume(DEFAULT_AUDIO_PREFS.narrateVolume)
     setBattleVoice(DEFAULT_AUDIO_PREFS.battleVoice)
@@ -149,15 +153,52 @@ export default function App() {
       bgmRef.current?.pause()
       return
     }
-    // 懒加载：仅在用户首次开启背景音乐时创建并加载 bgm.mp3（约 10.6MB），
-    // 避免首屏/移动端为未播放的音频付出流量与加载耗时（PRD 3.7 资源懒加载）
+    // 懒加载：首次需要播放时创建并加载 bgm.mp3（约 10.6MB），避免与首屏资源抢带宽
     if (!bgmRef.current) {
-      bgmRef.current = new Audio('/bgm.mp3')
-      bgmRef.current.loop = true
-      bgmRef.current.preload = 'none'
+      // 用 DOM 元素（而非 new Audio）挂到 body 下：便于无障碍/调试/自动化检查，且不渲染控件
+      const el = document.createElement('audio')
+      el.src = '/bgm.mp3'
+      el.loop = true
+      el.preload = 'auto'
+      el.hidden = true
+      el.dataset.role = 'bgm'
+      document.body.appendChild(el)
+      bgmRef.current = el
     }
-    bgmRef.current.volume = bgmVolume
-    bgmRef.current.play().catch(() => setBgmOn(false))
+    const el = bgmRef.current
+    el.volume = bgmVolume
+
+    // 默认开启背景音乐：进入页面即尝试播放。
+    // 浏览器自动播放策略通常会拦截"无手势的带声音播放"——此时**不把开关关掉**，
+    // 而是登记一次性手势监听，用户第一次点击/按键/触摸时自动开始播放（仍保持"默认开启"）。
+    let cancelled = false
+    let cleanupGesture: (() => void) | null = null
+
+    const armGestureStart = () => {
+      const onGesture = () => {
+        cleanupGesture?.()
+        cleanupGesture = null
+        if (!cancelled) void el.play().catch(() => {})
+      }
+      window.addEventListener('pointerdown', onGesture, true)
+      window.addEventListener('keydown', onGesture, true)
+      window.addEventListener('touchstart', onGesture, { capture: true, passive: true })
+      cleanupGesture = () => {
+        window.removeEventListener('pointerdown', onGesture, true)
+        window.removeEventListener('keydown', onGesture, true)
+        window.removeEventListener('touchstart', onGesture, true)
+      }
+    }
+
+    void el.play().catch(() => {
+      // 被自动播放策略拦截：等首次用户交互再启动
+      if (!cancelled) armGestureStart()
+    })
+
+    return () => {
+      cancelled = true
+      cleanupGesture?.()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bgmOn])
 

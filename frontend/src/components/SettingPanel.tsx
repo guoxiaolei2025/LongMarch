@@ -78,7 +78,7 @@ export default function SettingPanel({
         <div className="setting-item">
           <div>
             <strong>{t('背景音乐', 'Background Music')}</strong>
-            <p className="setting-desc">{t('纯音乐，循环播放；每次进入默认关闭', 'Loop ambient music; off by default each visit')}</p>
+            <p className="setting-desc">{t('纯音乐，循环播放；默认开启，可关闭', 'Loop ambient music; on by default, can be turned off')}</p>
           </div>
           <label className="switch">
             <input type="checkbox" checked={bgmOn} onChange={onToggleBgm} />
